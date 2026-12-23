@@ -1,0 +1,178 @@
+Command: docker compose exec -e TEST_HANDLER=broken app php artisan test tests/Feature/CorrectBehaviourTest.php
+Date (UTC): 2026-12-23T03:17:44Z
+Base commit: 3812083 (tests written before the correct handler exists)
+Expected: every rule FAILS on an assertion against the broken handler.
+
+
+   FAIL  Tests\Feature\CorrectBehaviourTest
+  ⨯ it keeps the new format likes and revision instead of zeroing them   0.73s  
+  ⨯ it treats a missing likes field as invalid and keeps the last valid… 0.05s  
+  ⨯ it stores an explicit zero as a real value                           0.06s  
+  ⨯ it does not count a failed response as a success and records the fa… 0.06s  
+  ⨯ it does not count a failed response as a success and records the fa… 0.04s  
+  ⨯ it does not count a failed response as a success and records the fa… 0.07s  
+  ⨯ it treats a timeout as a failure with unknown outcome and keeps the… 0.06s  
+  ⨯ it discards an older revision that arrives after a newer one         0.05s  
+  ⨯ it leaves the same data when the same refresh runs twice and record… 0.05s  
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\CorrectBehaviourTest > it keeps the new format like…   
+  Failed asserting that 0 is identical to 121000.
+
+  at tests/Feature/CorrectBehaviourTest.php:59
+     55▕ 
+     56▕ it('keeps the new format likes and revision instead of zeroing them', function () {
+     57▕     $p = refreshFromScenario(Scenario::NewFormat, $this->profile);
+     58▕ 
+  ➜  59▕     expect($p->likes)->toBe(121000)->and($p->revision)->toBe(11)
+     60▕         ->and($p->attempts()->sole()->outcome)->toBe('applied');
+     61▕ });
+     62▕ 
+     63▕ it('treats a missing likes field as invalid and keeps the last valid data', function () {
+
+  1   tests/Feature/CorrectBehaviourTest.php:59
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\CorrectBehaviourTest > it treats a missing likes fi…   
+  Failed asserting that 0 is identical to 120000.
+
+  at tests/Feature/CorrectBehaviourTest.php:66
+     62▕ 
+     63▕ it('treats a missing likes field as invalid and keeps the last valid data', function () {
+     64▕     $p = refreshWithBody('{"revision":11}', $this->profile);
+     65▕ 
+  ➜  66▕     expect($p->likes)->toBe(120000)->and($p->revision)->toBe(10)
+     67▕         ->and($p->last_success_at->equalTo($this->lastSuccess))->toBeTrue()
+     68▕         ->and($p->attempts()->sole()->outcome)->toBe('failed');
+     69▕ });
+     70▕
+
+  1   tests/Feature/CorrectBehaviourTest.php:66
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\CorrectBehaviourTest > it stores an explicit zero a…   
+  Failed asserting that two strings are identical.
+  -'applied'
+  +'marked_success'
+  
+
+  at tests/Feature/CorrectBehaviourTest.php:75
+     71▕ it('stores an explicit zero as a real value', function () {
+     72▕     $p = refreshWithBody('{"likes":0,"revision":11}', $this->profile);
+     73▕ 
+     74▕     expect($p->likes)->toBe(0)->and($p->revision)->toBe(11)
+  ➜  75▕         ->and($p->attempts()->sole()->outcome)->toBe('applied');
+     76▕ });
+     77▕ 
+     78▕ it('does not count a failed response as a success and records the failure separately', function (Scenario $scenario, string $reason) {
+     79▕     $p = refreshFromScenario($scenario, $this->profile);
+
+  1   tests/Feature/CorrectBehaviourTest.php:75
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\CorrectBehaviourTest > it does not count a failed r…   
+  Failed asserting that 0 is identical to 120000.
+
+  at tests/Feature/CorrectBehaviourTest.php:82
+     78▕ it('does not count a failed response as a success and records the failure separately', function (Scenario $scenario, string $reason) {
+     79▕     $p = refreshFromScenario($scenario, $this->profile);
+     80▕     $attempt = $p->attempts()->sole();
+     81▕ 
+  ➜  82▕     expect($p->likes)->toBe(120000)->and($p->revision)->toBe(10)
+     83▕         ->and($p->last_success_at->equalTo($this->lastSuccess))->toBeTrue()
+     84▕         ->and($p->last_attempt_at)->not->toBeNull()
+     85▕         ->and($p->last_failure_at)->not->toBeNull()
+     86▕         ->and($p->last_failure_reason)->toBe($reason)
+
+  1   tests/Feature/CorrectBehaviourTest.php:82
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\CorrectBehaviourTest > it does not count a failed r…   
+  Failed asserting that 0 is identical to 120000.
+
+  at tests/Feature/CorrectBehaviourTest.php:82
+     78▕ it('does not count a failed response as a success and records the failure separately', function (Scenario $scenario, string $reason) {
+     79▕     $p = refreshFromScenario($scenario, $this->profile);
+     80▕     $attempt = $p->attempts()->sole();
+     81▕ 
+  ➜  82▕     expect($p->likes)->toBe(120000)->and($p->revision)->toBe(10)
+     83▕         ->and($p->last_success_at->equalTo($this->lastSuccess))->toBeTrue()
+     84▕         ->and($p->last_attempt_at)->not->toBeNull()
+     85▕         ->and($p->last_failure_at)->not->toBeNull()
+     86▕         ->and($p->last_failure_reason)->toBe($reason)
+
+  1   tests/Feature/CorrectBehaviourTest.php:82
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\CorrectBehaviourTest > it does not count a failed r…   
+  Failed asserting that 0 is identical to 120000.
+
+  at tests/Feature/CorrectBehaviourTest.php:82
+     78▕ it('does not count a failed response as a success and records the failure separately', function (Scenario $scenario, string $reason) {
+     79▕     $p = refreshFromScenario($scenario, $this->profile);
+     80▕     $attempt = $p->attempts()->sole();
+     81▕ 
+  ➜  82▕     expect($p->likes)->toBe(120000)->and($p->revision)->toBe(10)
+     83▕         ->and($p->last_success_at->equalTo($this->lastSuccess))->toBeTrue()
+     84▕         ->and($p->last_attempt_at)->not->toBeNull()
+     85▕         ->and($p->last_failure_at)->not->toBeNull()
+     86▕         ->and($p->last_failure_reason)->toBe($reason)
+
+  1   tests/Feature/CorrectBehaviourTest.php:82
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\CorrectBehaviourTest > it treats a timeout as a fai…   
+  Failed asserting that null is identical to 'no_response'.
+
+  at tests/Feature/CorrectBehaviourTest.php:101
+     97▕     $p = refreshOnce($this->profile);
+     98▕ 
+     99▕     expect($p->likes)->toBe(120000)->and($p->revision)->toBe(10)
+    100▕         ->and($p->last_success_at->equalTo($this->lastSuccess))->toBeTrue()
+  ➜ 101▕         ->and($p->last_failure_reason)->toBe('no_response')
+    102▕         ->and($p->attempts()->sole()->outcome)->toBe('failed');
+    103▕ });
+    104▕ 
+    105▕ it('discards an older revision that arrives after a newer one', function () {
+
+  1   tests/Feature/CorrectBehaviourTest.php:101
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\CorrectBehaviourTest > it discards an older revisio…   
+  Failed asserting that 120000 is identical to 121000.
+
+  at tests/Feature/CorrectBehaviourTest.php:113
+    109▕     $afterNewer = refreshOnce($this->profile);
+    110▕     $afterOlder = refreshOnce($this->profile);
+    111▕ 
+    112▕     expect($afterNewer->likes)->toBe(121000)->and($afterNewer->revision)->toBe(11)
+  ➜ 113▕         ->and($afterOlder->likes)->toBe(121000)->and($afterOlder->revision)->toBe(11)
+    114▕         ->and($afterOlder->attempts()->orderBy('id')->get()->last()->outcome)->toBe('discarded_older');
+    115▕ });
+    116▕ 
+    117▕ it('leaves the same data when the same refresh runs twice and records the second as a confirmation', function () {
+
+  1   tests/Feature/CorrectBehaviourTest.php:113
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\CorrectBehaviourTest > it leaves the same data when…   
+  Failed asserting that two strings are identical.
+  -'confirmed'
+  +'marked_success'
+  
+
+  at tests/Feature/CorrectBehaviourTest.php:124
+    120▕     $first = refreshWithBody($body, $this->profile);
+    121▕     $second = refreshWithBody($body, $this->profile);
+    122▕ 
+    123▕     expect($second->likes)->toBe($first->likes)->and($second->revision)->toBe($first->revision)
+  ➜ 124▕         ->and($second->attempts()->orderBy('id')->get()->last()->outcome)->toBe('confirmed')
+    125▕         ->and(Profile::where('username', 'madison420ivy')->count())->toBe(1);
+    126▕ });
+    127▕
+
+  1   tests/Feature/CorrectBehaviourTest.php:124
+
+
+  Tests:    9 failed (18 assertions)
+  Duration: 1.37s
+

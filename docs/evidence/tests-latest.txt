@@ -1,89 +1,192 @@
  Container fansapi-db-1 Running 
  Container fansapi-redis-1 Running 
- Container fansapi-redis-1 Waiting 
  Container fansapi-db-1 Waiting 
+ Container fansapi-redis-1 Waiting 
  Container fansapi-db-1 Healthy 
  Container fansapi-redis-1 Healthy 
- Container fansapi-app-run-1d4c6924473c Creating 
- Container fansapi-app-run-1d4c6924473c Created 
+ Container fansapi-app-run-077b1bd1af8e Creating 
+ Container fansapi-app-run-077b1bd1af8e Created 
 
-   INFO  Configuration cache cleared successfully.  
+  [37;44m INFO [39;49m Configuration cache cleared successfully.  
 
 
-   PASS  Tests\Feature\BrokenHandlerReproductionTest
-  ✓ it old format: stays at 120000 / revision 10, success time advances  0.54s  
-  ✓ it new format: likes silently become 0 and revision moves to 11, ma… 0.09s  
-  ✓ it 429, 500 and account_not_found: last valid likes overwritten wit… 0.04s  
-  ✓ it 429, 500 and account_not_found: last valid likes overwritten wit… 0.04s  
-  ✓ it 429, 500 and account_not_found: last valid likes overwritten wit… 0.03s  
-  ✓ it older revision: revision 10 is accepted after revision 11 and ov… 0.05s  
-  ✓ it slow: job fails, nothing is written, no success recorded (a queu… 0.06s  
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\BrokenHandlerReproductionTest[39m
+  [32;1m✓[39;22m[90m [39m[90mit old format: stays at 120000 / revision 10, success time advances[39m[90m [39m [90m0.75s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit new format: likes silently become 0 and revision moves to 11, ma[39m[90m…[39m [90m0.05s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit 429, 500 and account_not_found: last valid likes overwritten wit[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit 429, 500 and account_not_found: last valid likes overwritten wit[39m[90m…[39m [90m0.06s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit 429, 500 and account_not_found: last valid likes overwritten wit[39m[90m…[39m [90m0.05s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit older revision: revision 10 is accepted after revision 11 and ov[39m[90m…[39m [90m0.06s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit slow: job fails, nothing is written, no success recorded (a queu[39m[90m…[39m [90m0.06s[39m  
 
-   PASS  Tests\Feature\BrokenResponseHandlerTest
-  ✓ it reads likes from the top level only                               0.07s  
-  ✓ it stores 0 likes and the new revision for the new nested format (t… 0.05s  
-  ✓ it defaults a missing likes to 0 and leaves the revision alone when… 0.05s  
-  ✓ it defaults a missing likes to 0 and leaves the revision alone when… 0.05s  
-  ✓ it defaults a missing likes to 0 and leaves the revision alone when… 0.05s  
-  ✓ it marks every response it receives as a successful refresh with (2… 0.04s  
-  ✓ it marks every response it receives as a successful refresh with (4… 0.04s  
-  ✓ it marks every response it receives as a successful refresh with (4… 0.04s  
-  ✓ it marks every response it receives as a successful refresh with (5… 0.04s  
-  ✓ it stores the revision as received without comparing it to the stor… 0.03s  
-  ✓ it is selected by configuration and bound to the response handler c… 0.02s  
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\BrokenResponseHandlerTest[39m
+  [32;1m✓[39;22m[90m [39m[90mit reads likes from the top level only[39m[90m                              [39m [90m0.05s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit stores 0 likes and the new revision for the new nested format (t[39m[90m…[39m [90m0.06s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit defaults a missing likes to 0 and leaves the revision alone when[39m[90m…[39m [90m0.07s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit defaults a missing likes to 0 and leaves the revision alone when[39m[90m…[39m [90m0.06s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit defaults a missing likes to 0 and leaves the revision alone when[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit marks every response it receives as a successful refresh with (2[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit marks every response it receives as a successful refresh with (4[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit marks every response it receives as a successful refresh with (4[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit marks every response it receives as a successful refresh with (5[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit stores the revision as received without comparing it to the stor[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit is selected by configuration and bound to the response handler c[39m[90m…[39m [90m0.03s[39m  
 
-   PASS  Tests\Feature\FakeUpstreamEndpointTest
-  ✓ it serves the scenario set for the account over HTTP with no scenar… 0.07s  
-  ✓ it answers two accounts independently                                0.02s  
-  ✓ it sets and resets scenarios through commands                        0.05s  
-  ✓ it does not set cookies on the simulated upstream                    0.02s  
-  ✓ it never references a real upstream host in application code         0.03s  
-  ✓ it queues a refresh and sets the scenario with profiles:refresh      0.03s  
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\CorrectBehaviourTest[39m
+  [32;1m✓[39;22m[90m [39m[90mit keeps the new format likes and revision instead of zeroing them[39m[90m  [39m [90m0.06s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit treats a missing likes field as invalid and keeps the last valid[39m[90m…[39m [90m0.05s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit stores an explicit zero as a real value[39m[90m                          [39m [90m0.06s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit does not count a failed response as a success and records the fa[39m[90m…[39m [90m0.05s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit does not count a failed response as a success and records the fa[39m[90m…[39m [90m0.05s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit does not count a failed response as a success and records the fa[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit treats a timeout as a failure with unknown outcome and keeps the[39m[90m…[39m [90m0.06s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit discards an older revision that arrives after a newer one[39m[90m        [39m [90m0.07s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit leaves the same data when the same refresh runs twice and record[39m[90m…[39m [90m0.06s[39m  
 
-   PASS  Tests\Feature\FakeUpstreamScenarioTest
-  ✓ it serves the old format exactly as the exercise defines it          0.02s  
-  ✓ it serves the new format with likes inside profile and revision at…  0.01s  
-  ✓ it answers 429 without Retry-After and with no remaining budget      0.01s  
-  ✓ it answers 500 with an empty body                                    0.01s  
-  ✓ it answers 404 account_not_found with the FansAPI body               0.01s  
-  ✓ it answers 404 without a code for an unknown username                0.01s  
-  ✓ it delivers revision 11 first and revision 10 afterwards, with diff… 0.01s  
-  ✓ it sends both rate-limit headers and counts them down                0.01s  
-  ✓ it keeps accounts independent: one throttled, one healthy            0.01s  
-  ✓ it falls back to the default scenario for an account without one an… 0.01s  
-  ✓ it stalls the slow scenario for the configured delay and then answe… 0.01s  
-  ✓ it keeps the timeout ordering http < slow delay < job timeout        0.01s  
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\DueProfilesTest[39m
+  [32;1m✓[39;22m[90m [39m[90mit refreshes a profile with more than 100000 likes once its last at[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit refreshes a profile with more than 100000 likes once its last at[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit refreshes a profile with more than 100000 likes once its last at[39m[90m…[39m [90m0.06s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit refreshes a profile with more than 100000 likes once its last at[39m[90m…[39m [90m0.05s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit refreshes a profile with more than 100000 likes once its last at[39m[90m…[39m [90m0.05s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit refreshes a profile with more than 100000 likes once its last at[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit refreshes a profile with more than 100000 likes once its last at[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit refreshes a profile with more than 100000 likes once its last at[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit refreshes a profile without likes on the 72 hour schedule with ([39m[90m…[39m [90m0.06s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit refreshes a profile without likes on the 72 hour schedule with ([39m[90m…[39m [90m0.05s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit refreshes a profile that was never attempted right away[39m[90m          [39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit counts a failed attempt as the last attempt, so a failing profil[39m[90m…[39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit queues each due profile once, however many times the command run[39m[90m…[39m [90m0.05s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit runs the due check every minute, without overlapping for 5 minut[39m[90m…[39m [90m0.04s[39m  
 
-   PASS  Tests\Feature\FoundationTest
-  ✓ it runs against the testing database, never the development one      0.02s  
-  ✓ it keeps test queue traffic away from the development Horizon        0.01s  
-  ✓ it ships Redis queue, Redis cache and the Scout database driver as…  0.01s  
-  ✓ it denies the Horizon dashboard outside the local environment        0.04s  
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\FakeUpstreamEndpointTest[39m
+  [32;1m✓[39;22m[90m [39m[90mit serves the scenario set for the account over HTTP with no scenar[39m[90m…[39m [90m0.07s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit answers two accounts independently[39m[90m                               [39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit sets and resets scenarios through commands[39m[90m                       [39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit does not set cookies on the simulated upstream[39m[90m                   [39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit never references a real upstream host in application code[39m[90m        [39m [90m0.05s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit queues a refresh and sets the scenario with profiles:refresh[39m[90m     [39m [90m0.09s[39m  
 
-   PASS  Tests\Feature\HealthTest
-  ✓ it reports ok when postgres and redis answer                         0.03s  
-  ✓ it returns 503 with a generic body when the database is unreachable  0.01s  
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\FakeUpstreamScenarioTest[39m
+  [32;1m✓[39;22m[90m [39m[90mit serves the old format exactly as the exercise defines it[39m[90m         [39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit serves the new format with likes inside profile and revision at[39m[90m… [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit answers 429 without Retry-After and with no remaining budget[39m[90m     [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit answers 500 with an empty body[39m[90m                                   [39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit answers 404 account_not_found with the FansAPI body[39m[90m              [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit answers 404 without a code for an unknown username[39m[90m               [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit delivers revision 11 first and revision 10 afterwards, with diff[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit sends both rate-limit headers and counts them down[39m[90m               [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit keeps accounts independent: one throttled, one healthy[39m[90m           [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit falls back to the default scenario for an account without one an[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit stalls the slow scenario for the configured delay and then answe[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit keeps the timeout ordering http < slow delay < job timeout[39m[90m       [39m [90m0.01s[39m  
 
-   PASS  Tests\Feature\HttpProfileUpstreamTest
-  ✓ it returns 4xx and 5xx as ordinary responses, not exceptions with (… 0.01s  
-  ✓ it returns 4xx and 5xx as ordinary responses, not exceptions with d… 0.01s  
-  ✓ it returns 4xx and 5xx as ordinary responses, not exceptions with (… 0.01s  
-  ✓ it calls the configured simulated upstream and nothing else          0.01s  
-  ✓ it reports no response when the connection times out                 0.01s  
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\FoundationTest[39m
+  [32;1m✓[39;22m[90m [39m[90mit runs against the testing database, never the development one[39m[90m     [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit keeps test queue traffic away from the development Horizon[39m[90m       [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit ships Redis queue, Redis cache and the Scout database driver as[39m[90m… [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit denies the Horizon dashboard outside the local environment[39m[90m       [39m [90m0.03s[39m  
 
-   PASS  Tests\Feature\ProfileTest
-  ✓ it rejects a second profile with the same username and keeps exactl… 0.03s  
-  ✓ it stores last attempt and last success as separate values           0.03s  
-  ✓ it creates the baseline profile repeatably at 120000 likes and revi… 0.04s  
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\HealthTest[39m
+  [32;1m✓[39;22m[90m [39m[90mit reports ok when postgres and redis answer[39m[90m                        [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit returns 503 with a generic body when the database is unreachable[39m[90m [39m [90m0.02s[39m  
 
-   PASS  Tests\Feature\RefreshJobLoggingTest
-  ✓ it writes every job log line with account, profile, job id and atte… 0.04s  
-  ✓ it logs the http status and both rate-limit values of the attempt    0.04s  
-  ✓ it logs an unknown outcome, fails the job and leaves stored data un… 0.03s  
-  ✓ it never writes response bodies or other payload content to the log… 0.03s  
-  ✓ it clears the log context when the job ends                          0.04s  
-  ✓ it records an attempt row with the handler class and the http statu… 0.04s  
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\HttpProfileUpstreamTest[39m
+  [32;1m✓[39;22m[90m [39m[90mit returns 4xx and 5xx as ordinary responses, not exceptions with ([39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit returns 4xx and 5xx as ordinary responses, not exceptions with d[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit returns 4xx and 5xx as ordinary responses, not exceptions with ([39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit calls the configured simulated upstream and nothing else[39m[90m         [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit reports no response when the connection times out[39m[90m                [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit returns a body within the size limit whole and not truncated[39m[90m     [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit flags a body over the size limit as truncated and keeps none of[39m[90m… [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects on a declared length over the limit without reading the[39m[90m… [39m [90m0.01s[39m  
 
-  Tests:    56 passed (166 assertions)
-  Duration: 2.45s
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\ProfileResponseParserTest[39m
+  [32;1m✓[39;22m[90m [39m[90mit reads likes from the top level and from inside the profile objec[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit reads likes from the top level and from inside the profile objec[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit reads likes from the top level and from inside the profile objec[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit reads likes from the top level and from inside the profile objec[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit reads likes from the top level and from inside the profile objec[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit accepts an explicit zero[39m[90m                                         [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects a response when likes is missing[39m[90m                         [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects likes that are not a non-negative integer with dataset "[39m[90m…[39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects likes that are not a non-negative integer with dataset "[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects likes that are not a non-negative integer with dataset "[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects likes that are not a non-negative integer with dataset "[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects likes that are not a non-negative integer with dataset "[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects likes that are not a non-negative integer with dataset "[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects likes that are not a non-negative integer with dataset "[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects likes that are not a non-negative integer with dataset "[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects likes that are not a non-negative integer with dataset "[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects likes that are not a non-negative integer with dataset "[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects likes that are not a non-negative integer with dataset "[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects likes that are not a non-negative integer with dataset "[39m[90m…[39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects likes that are not a non-negative integer with dataset "[39m[90m…[39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects likes that are not a non-negative integer with dataset "[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects likes that are not a non-negative integer with dataset "[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects likes that are not a non-negative integer with dataset "[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects likes present in both places with different values[39m[90m       [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects a revision that is missing or not a non-negative integer[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects a revision that is missing or not a non-negative integer[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects a revision that is missing or not a non-negative integer[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects a revision that is missing or not a non-negative integer[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects a revision that is missing or not a non-negative integer[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects a revision that is missing or not a non-negative integer[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects a revision that is missing or not a non-negative integer[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects bodies that are not a JSON object with dataset "empty"[39m[90m   [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects bodies that are not a JSON object with dataset "malforme[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects bodies that are not a JSON object with dataset "text"[39m[90m    [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects bodies that are not a JSON object with dataset "list"[39m[90m    [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects bodies that are not a JSON object with dataset "number"[39m[90m  [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects bodies that are not a JSON object with dataset "null"[39m[90m    [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rejects bodies that are not a JSON object with dataset "empty li[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit keeps only whitelisted public fields and drops everything else[39m[90m   [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit reads the public fields from the top level when there is no prof[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit truncates long text to the configured caps[39m[90m                       [39m [90m0.01s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\ProfileTest[39m
+  [32;1m✓[39;22m[90m [39m[90mit rejects a second profile with the same username and keeps exactl[39m[90m…[39m [90m0.07s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit stores last attempt and last success as separate values[39m[90m          [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit creates the baseline profile repeatably at 120000 likes and revi[39m[90m…[39m [90m0.05s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit clears failure bookkeeping and stored details when the baseline[39m[90m… [39m [90m0.06s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\ProfileWriterTest[39m
+  [32;1m✓[39;22m[90m [39m[90mit applies likes, revision and fields in one write when the revisio[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit accepts the first response of a profile that has no stored revis[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit ends at the highest revision whichever order the responses arriv[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit ends at the highest revision whichever order the responses arriv[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit ends at the highest revision whichever order the responses arriv[39m[90m…[39m [90m0.07s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit discards a lower revision, changes nothing and reports both revi[39m[90m…[39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit confirms an equal revision by moving only the last success time[39m[90m  [39m [90m0.06s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit records a failure without touching likes, revision, details or t[39m[90m…[39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit leaves the failure values alone when a later response is applied[39m[90m [39m [90m0.03s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\RefreshJobLoggingTest[39m
+  [32;1m✓[39;22m[90m [39m[90mit writes every job log line with account, profile, job id and atte[39m[90m…[39m [90m0.06s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit logs the http status and both rate-limit values of the attempt[39m[90m   [39m [90m0.07s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit logs an unknown outcome, fails the job and leaves stored data un[39m[90m…[39m [90m0.06s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit never writes response bodies or other payload content to the log[39m[90m…[39m [90m0.06s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit clears the log context when the job ends[39m[90m                         [39m [90m0.07s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit records an attempt row with the handler class and the http statu[39m[90m…[39m [90m0.09s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\RefreshProfileJobTest[39m
+  [32;1m✓[39;22m[90m [39m[90mit ends the job as failed with the reason code when the upstream an[39m[90m…[39m [90m0.06s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit completes the job without touching success or failure fields whe[39m[90m…[39m [90m0.05s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit moves last success on a confirmation and leaves an earlier failu[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit never writes response body content to the logs with dataset "val[39m[90m…[39m [90m0.05s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit never writes response body content to the logs with dataset "inv[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit never writes response body content to the logs with dataset "err[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit queues one job per profile however many times it is dispatched[39m[90m   [39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit keeps the unique lock longer than the job timeout so a dead work[39m[90m…[39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit queues one job per profile on a real Redis lock[39m[90m                  [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit records a replay of a job whose write was already committed as a[39m[90m…[39m [90m0.08s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\TrackProfileTest[39m
+  [32;1m✓[39;22m[90m [39m[90mit creates a profile that does not exist yet[39m[90m                        [39m [90m0.05s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit keeps the existing profile and its data when the username is tra[39m[90m…[39m [90m0.05s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit ends with exactly one profile when the same username is tracked[39m[90m… [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit reports created and already-existing profiles from the command[39m[90m   [39m [90m0.04s[39m  
+
+  [90mTests:[39m    [32;1m147 passed[39;22m[90m (374 assertions)[39m
+  [90mDuration:[39m [39m6.22s[39m
 

@@ -1,0 +1,18 @@
+# Unique job on real Redis + Horizon (task 6.2)  -  2026-12-23T03:24:01Z  -  base commit 3812083 + uncommitted work
+
+$ horizon:pause   (run in the horizon container; Horizon stays up, workers stop taking jobs)
+status:  WARN Horizon is paused. 
+$ profiles:refresh madison420ivy   (twice, same profile)
+Queued refresh of madison420ivy (acct_demo) with handler safe
+Queued refresh of madison420ivy (acct_demo) with handler safe
+
+queue key: fansapi-profile-fetch-database-queues:default
+LLEN after two dispatches (expected 1) = 1
+lock key: fansapi-profile-fetch-database-fansapi-profile-fetch-cache-laravel_unique_job:App\Jobs\RefreshProfileJob:1
+lock TTL seconds (expected <= 600) = 599
+refresh_attempts rows before resuming = 0
+
+$ horizon:continue
+refresh_attempts rows after Horizon resumed (expected 1: the job ran once) = 1
+LLEN now = 0
+unique lock keys now (released on completion, expected 0) = 0

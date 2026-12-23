@@ -1,0 +1,20 @@
+Command: docker compose exec app php artisan test tests/Feature/CorrectBehaviourTest.php   (TEST_HANDLER unset = safe handler)
+Date (UTC): 2026-12-23T03:26:14Z
+Base commit: 3812083 + uncommitted work
+Same test file as protect-red-broken-handler.txt, unchanged.
+
+
+   PASS  Tests\Feature\CorrectBehaviourTest
+  ✓ it keeps the new format likes and revision instead of zeroing them   0.60s  
+  ✓ it treats a missing likes field as invalid and keeps the last valid… 0.05s  
+  ✓ it stores an explicit zero as a real value                           0.05s  
+  ✓ it does not count a failed response as a success and records the fa… 0.05s  
+  ✓ it does not count a failed response as a success and records the fa… 0.04s  
+  ✓ it does not count a failed response as a success and records the fa… 0.05s  
+  ✓ it treats a timeout as a failure with unknown outcome and keeps the… 0.06s  
+  ✓ it discards an older revision that arrives after a newer one         0.05s  
+  ✓ it leaves the same data when the same refresh runs twice and record… 0.06s  
+
+  Tests:    9 passed (48 assertions)
+  Duration: 1.16s
+
