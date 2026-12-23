@@ -1,0 +1,90 @@
+# Local stack. `make up` (or `docker compose up -d --build --wait`) starts everything.
+name: fansapi
+
+x-app: &app
+  build:
+    context: .
+    target: development
+    args:
+      UID: ${UID:-1000}
+      GID: ${GID:-1000}
+  image: fansapi-app:dev
+  entrypoint: ["/app/docker/entrypoint.sh"]
+  volumes:
+    - .:/app
+  # Laravel reads /app/.env itself. No env_file on purpose: Dotenv never
+  # overrides a variable already in the process environment, so an empty
+  # APP_KEY injected here would shadow the key generated into .env.
+  environment:
+    DB_HOST: db
+    REDIS_HOST: redis
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  app:
+    <<: *app
+    command: ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]
+    ports:
+      - "${APP_PORT:-8200}:8000"
+    environment:
+      DB_HOST: db
+      REDIS_HOST: redis
+      # Only this service migrates, so horizon/scheduler cannot race it.
+      RUN_MIGRATIONS: "true"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 5s
+      timeout: 3s
+      start_period: 90s
+      retries: 10
+
+  horizon:
+    <<: *app
+    command: ["php", "artisan", "horizon"]
+    # The base image's own healthcheck probes the Caddy admin API (disabled here).
+    healthcheck:
+      disable: true
+    depends_on:
+      app:
+        condition: service_healthy
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    healthcheck:
+      disable: true
+    depends_on:
+      app:
+        condition: service_healthy
+
+  db:
+    image: postgres:18.6-alpine
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-fansapi}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-fansapi-local}
+      POSTGRES_DB: ${DB_DATABASE:-fansapi}
+    ports:
+      - "${FORWARD_DB_PORT:-5435}:5432"
+    volumes:
+      # Postgres 18 images keep data under /var/lib/postgresql/<major>/docker.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8.2-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

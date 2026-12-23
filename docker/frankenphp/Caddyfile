@@ -1,0 +1,27 @@
+{
+	frankenphp
+	# Plain HTTP inside the container; TLS terminates at the edge.
+	# No `worker` block: this is FrankenPHP classic mode (one request, one clean PHP state).
+	auto_https off
+	admin off
+}
+
+{$SERVER_NAME::8000} {
+	root * /app/public
+	encode zstd br gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		-Server
+		-X-Powered-By
+	}
+
+	# Only public/ is served: never dotfiles.
+	@hidden {
+		path */.*
+		not path /.well-known/*
+	}
+	respond @hidden 404
+
+	php_server
+}
