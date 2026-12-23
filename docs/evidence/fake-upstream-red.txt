@@ -1,0 +1,20 @@
+   FAIL  Tests\Feature\FakeUpstreamScenarioTest
+  ⨯ it serves the old format exactly as the exercise defines it
+  ⨯ it serves the new format with likes inside profile and revision at the top level
+  ⨯ it answers 429 without Retry-After and with no remaining budget
+  ⨯ it answers 500 with an empty body
+  ⨯ it answers 404 account_not_found with the FansAPI body
+  ⨯ it answers 404 without a code for an unknown username
+  ⨯ it delivers revision 11 first and revision 10 afterwards, with different likes
+  ⨯ it sends both rate-limit headers and counts them down
+  ⨯ it keeps accounts independent: one throttled, one healthy
+  ⨯ it falls back to the default scenario for an account without one and resets cleanly
+  ⨯ it stalls the slow scenario for the configured delay and then answers
+  ⨯ it keeps the timeout ordering http < slow delay < job timeout
+   FAILED  Tests\Feature\FakeUpstreamScenarioTes…  BindingResolutionException   
+   FAILED  Tests\Feature\FakeUpstreamScenarioTes…  BindingResolutionException   
+   FAILED  Tests\Feature\FakeUpstreamScenarioTes…  BindingResolutionException   
+   FAILED  Tests\Feature\FakeUpstreamScenarioTes…  BindingResolutionException   
+   FAILED  Tests\Feature\FakeUpstreamScenarioTes…  BindingResolutionException   
+   FAILED  Tests\Feature\FakeUpstreamScenarioTes…  BindingResolutionException   
+   FAILED  Tests\Feature\FakeUpstreamScenarioTes…  BindingResolutionException   

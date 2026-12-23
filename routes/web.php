@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\FakeUpstreamController;
 use App\Http\Controllers\HealthController;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -9,11 +10,14 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('/', fn () => response()->json(['service' => config('app.name')]));
-// A probe must not start sessions or set cookies.
-Route::get('/health', HealthController::class)->withoutMiddleware([
+// Probes and the simulated upstream must not start sessions or set cookies.
+$bare = [
     EncryptCookies::class,
     AddQueuedCookiesToResponse::class,
     StartSession::class,
     ShareErrorsFromSession::class,
     PreventRequestForgery::class,
-]);
+];
+
+Route::get('/health', HealthController::class)->withoutMiddleware($bare);
+Route::get('/fake-upstream/{account}/{username}', FakeUpstreamController::class)->withoutMiddleware($bare);
