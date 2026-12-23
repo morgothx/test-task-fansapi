@@ -11,6 +11,22 @@ class RefreshAttempt extends Model
 
     protected $guarded = [];
 
+    /**
+     * Microseconds are kept on write: waiting time is measured in fractions of a second. Reading `created_at`
+     * (a whole-second column) still works because Laravel falls back to parsing when the format does not match.
+     */
+    protected $dateFormat = 'Y-m-d H:i:s.u';
+
+    protected function casts(): array
+    {
+        return [
+            'ready_at' => 'datetime',
+            'started_at' => 'datetime',
+            'finished_at' => 'datetime',
+            'next_ready_at' => 'datetime',
+        ];
+    }
+
     public function profile(): BelongsTo
     {
         return $this->belongsTo(Profile::class);
