@@ -5,13 +5,14 @@ use App\FakeUpstream\ScenarioStore;
 use App\Jobs\RefreshProfileJob;
 use App\Models\Profile;
 use App\Refresh\BrokenResponseHandler;
-use App\Upstream\NoUpstreamResponse;
+use App\Refresh\RefreshAttemptFailed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    config(['fansapi.handler' => 'broken']); // these tests record the broken handler's attempt rows
     app(ScenarioStore::class)->reset();
     $this->logs = captureLogs();
     $this->profile = Profile::factory()->create(['account' => 'acct_demo', 'username' => 'madison420ivy', 'likes' => 120000, 'revision' => 10]);
@@ -45,7 +46,7 @@ it('logs the http status and both rate-limit values of the attempt', function ()
 it('logs an unknown outcome, fails the job and leaves stored data untouched when nothing arrives', function () {
     fakeUpstreamTransport(timeout: true);
 
-    expect(fn () => RefreshProfileJob::dispatchSync($this->profile->id))->toThrow(NoUpstreamResponse::class);
+    expect(fn () => RefreshProfileJob::dispatchSync($this->profile->id))->toThrow(RefreshAttemptFailed::class);
 
     $line = collect($this->logs->getRecords())->first(fn ($r) => ($r->context['outcome'] ?? null) === 'unknown');
     $fresh = $this->profile->fresh();
@@ -55,7 +56,7 @@ it('logs an unknown outcome, fails the job and leaves stored data untouched when
         ->and($fresh->likes)->toBe(120000)->and($fresh->revision)->toBe(10)
         ->and($fresh->last_success_at->equalTo($this->profile->last_success_at))->toBeTrue()
         ->and($fresh->last_attempt_at)->not->toBeNull()
-        ->and($attempt->outcome)->toBe('no_response')->and($attempt->http_status)->toBeNull();
+        ->and($attempt->outcome)->toBe('failed')->and($attempt->failure_reason)->toBe('no_response')->and($attempt->http_status)->toBeNull();
 });
 
 it('never writes response bodies or other payload content to the logs', function () {

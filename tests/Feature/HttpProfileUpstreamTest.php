@@ -34,3 +34,30 @@ it('reports no response when the connection times out', function () {
     expect(fn () => (new HttpProfileUpstream)->fetch('acct_a', 'madison420ivy'))
         ->toThrow(NoUpstreamResponse::class);
 });
+
+it('returns a body within the size limit whole and not truncated', function () {
+    config(['fansapi.max_response_bytes' => 100]);
+    Http::fake(['*' => Http::response(str_repeat('a', 100), 200)]);
+
+    $response = (new HttpProfileUpstream)->fetch('acct_a', 'madison420ivy');
+
+    expect($response->body)->toBe(str_repeat('a', 100))->and($response->truncated)->toBeFalse();
+});
+
+it('flags a body over the size limit as truncated and keeps none of it', function () {
+    config(['fansapi.max_response_bytes' => 100]);
+    Http::fake(['*' => Http::response(str_repeat('a', 5000), 200)]);
+
+    $response = (new HttpProfileUpstream)->fetch('acct_a', 'madison420ivy');
+
+    expect($response->body)->toBe('')->and($response->truncated)->toBeTrue();
+});
+
+it('rejects on a declared length over the limit without reading the body', function () {
+    config(['fansapi.max_response_bytes' => 100]);
+    Http::fake(['*' => Http::response('{"likes":1,"revision":1}', 200, ['Content-Length' => '5000'])]);
+
+    $response = (new HttpProfileUpstream)->fetch('acct_a', 'madison420ivy');
+
+    expect($response->body)->toBe('')->and($response->truncated)->toBeTrue();
+});

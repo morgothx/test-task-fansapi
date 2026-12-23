@@ -10,7 +10,7 @@ use App\FakeUpstream\Scenario;
 use App\FakeUpstream\ScenarioStore;
 use App\Jobs\RefreshProfileJob;
 use App\Models\Profile;
-use App\Upstream\NoUpstreamResponse;
+use App\Refresh\RefreshAttemptFailed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -76,10 +76,10 @@ it('slow: job fails, nothing is written, no success recorded (a queue problem, s
     app(ScenarioStore::class)->set($this->profile->account, Scenario::Slow);
     fakeUpstreamTransport(timeout: true); // the fake throws the timeout; the real 12s sleep is in incident:reproduce
 
-    expect(fn () => RefreshProfileJob::dispatchSync($this->profile->id))->toThrow(NoUpstreamResponse::class);
+    expect(fn () => RefreshProfileJob::dispatchSync($this->profile->id))->toThrow(RefreshAttemptFailed::class);
 
     $p = $this->profile->fresh();
     expect($p->likes)->toBe(120000)->and($p->revision)->toBe(10)
         ->and($p->last_success_at->equalTo($this->lastSuccess))->toBeTrue()
-        ->and($p->attempts()->sole()->outcome)->toBe('no_response');
+        ->and($p->attempts()->sole()->outcome)->toBe('failed');
 });
