@@ -10,6 +10,8 @@ final readonly class UpstreamResponse
         public int $status,
         public array $headers,
         public string $body,
+        /** True when the body exceeded the size limit and was cut or not read at all. */
+        public bool $truncated = false,
     ) {}
 
     public function header(string $name): ?string
