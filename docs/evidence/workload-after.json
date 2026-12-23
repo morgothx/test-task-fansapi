@@ -1,0 +1,204 @@
+{
+    "header": {
+        "date": "2026-12-23 05:03:02 UTC",
+        "commit": "fd1e82e",
+        "handlers_seen": [
+            "App\\Refresh\\SafeResponseHandler"
+        ],
+        "protections_seen": [
+            "on"
+        ],
+        "settings": {
+            "accounts": "acct_burst (rate limited), acct_ok (healthy)",
+            "profiles_per_account": 8,
+            "burst_seconds": 20,
+            "upstream_retry_after_seconds": 4,
+            "upstream_throttle_delay_ms": 1500,
+            "worker_processes": 3,
+            "account_limit": 2,
+            "http_timeout_s": 5,
+            "job_timeout_s": 30,
+            "retry_after_s": 90,
+            "start_state": "every profile at 120000 likes, revision 10; expected after a correct refresh: 121000 likes, revision 11"
+        }
+    },
+    "metrics": {
+        "accounts": {
+            "acct_burst": {
+                "jobs": 8,
+                "jobs_finished": 8,
+                "jobs_unfinished": 0,
+                "upstream_attempts": 12,
+                "held_attempts": 21,
+                "recorded_successes": 8,
+                "expected_data_refreshes": 8,
+                "attempts_per_recorded_success": 1.5,
+                "attempts_per_expected_refresh": 1.5,
+                "wait_max_seconds": 2.44,
+                "wait_avg_seconds": 1.27,
+                "worker_busy_seconds": 6.39,
+                "peak_concurrent": 2,
+                "unfinished_oldest_age_seconds": null,
+                "damaged_profiles": 0,
+                "drain_seconds": 27.62,
+                "recovery_seconds": 7.52,
+                "recovery_breakdown": {
+                    "cleared_to_ready": 7.1,
+                    "ready_to_start": 0.39,
+                    "attempt": 0.02
+                }
+            },
+            "acct_ok": {
+                "jobs": 8,
+                "jobs_finished": 8,
+                "jobs_unfinished": 0,
+                "upstream_attempts": 8,
+                "held_attempts": 0,
+                "recorded_successes": 8,
+                "expected_data_refreshes": 8,
+                "attempts_per_recorded_success": 1,
+                "attempts_per_expected_refresh": 1,
+                "wait_max_seconds": 1.9,
+                "wait_avg_seconds": 1.81,
+                "worker_busy_seconds": 0.17,
+                "peak_concurrent": 1,
+                "unfinished_oldest_age_seconds": null,
+                "damaged_profiles": 0,
+                "drain_seconds": 1.93,
+                "recovery_seconds": null,
+                "recovery_breakdown": null
+            }
+        },
+        "total": {
+            "jobs": 16,
+            "jobs_finished": 16,
+            "jobs_unfinished": 0,
+            "upstream_attempts": 20,
+            "held_attempts": 21,
+            "recorded_successes": 16,
+            "expected_data_refreshes": 16,
+            "attempts_per_recorded_success": 1.25,
+            "attempts_per_expected_refresh": 1.25,
+            "wait_max_seconds": 2.44,
+            "wait_avg_seconds": 1.49,
+            "worker_busy_seconds": 6.56,
+            "peak_concurrent": 3,
+            "unfinished_oldest_age_seconds": null,
+            "damaged_profiles": 0,
+            "drain_seconds": 27.62,
+            "recovery_seconds": null,
+            "recovery_breakdown": null
+        },
+        "reconciliation": {
+            "acct_burst": {
+                "200": {
+                    "rows": 8,
+                    "upstream": 8,
+                    "difference": 0
+                },
+                "429": {
+                    "rows": 4,
+                    "upstream": 4,
+                    "difference": 0
+                }
+            },
+            "acct_ok": {
+                "200": {
+                    "rows": 8,
+                    "upstream": 8,
+                    "difference": 0
+                }
+            }
+        }
+    },
+    "trail": [
+        {
+            "delivery": 1,
+            "request": 1,
+            "outcome": "failed",
+            "http_status": 429,
+            "failure_class": "rate_limited",
+            "reason": "http_429",
+            "decision": "release",
+            "held_reason": null,
+            "delay_ms": 8000,
+            "ready_at": "05:02:35.140",
+            "started_at": "05:02:36.787"
+        },
+        {
+            "delivery": 2,
+            "request": 2,
+            "outcome": "failed",
+            "http_status": 429,
+            "failure_class": "rate_limited",
+            "reason": "http_429",
+            "decision": "release",
+            "held_reason": null,
+            "delay_ms": 7000,
+            "ready_at": "05:02:46.337",
+            "started_at": "05:02:48.772"
+        },
+        {
+            "delivery": 3,
+            "request": 3,
+            "outcome": "applied",
+            "http_status": 200,
+            "failure_class": null,
+            "reason": null,
+            "decision": "complete",
+            "held_reason": null,
+            "delay_ms": null,
+            "ready_at": "05:02:57.319",
+            "started_at": "05:02:59.409"
+        }
+    ],
+    "run": {
+        "run_id": "01MAGMF7GCBS667W31XD9WXKQB",
+        "started_at": "2026-12-23 05:02:35.140045",
+        "burst_account": "acct_burst",
+        "burst_cleared_at": "2026-12-23 05:02:55.237629",
+        "jobs": {
+            "acct_burst": 8,
+            "acct_ok": 8
+        },
+        "profiles": {
+            "acct_burst": [
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11
+            ],
+            "acct_ok": [
+                12,
+                13,
+                14,
+                15,
+                16,
+                17,
+                18,
+                19
+            ]
+        },
+        "expected": {
+            "likes": 121000,
+            "revision": 11
+        },
+        "baseline": {
+            "likes": 120000,
+            "revision": 10
+        },
+        "upstream_counts": {
+            "acct_burst": {
+                "200": 8,
+                "429": 4
+            },
+            "acct_ok": {
+                "200": 8
+            }
+        }
+    }
+}
