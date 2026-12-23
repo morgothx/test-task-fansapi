@@ -15,7 +15,7 @@ return new class extends Migration
             $table->unsignedSmallInteger('attempt');
             // Class of the handler the worker actually used (workers do not hot-reload config).
             $table->string('handler');
-            // marked_success | no_response
+            // marked_success | applied | confirmed | discarded_older | failed
             $table->string('outcome');
             $table->unsignedSmallInteger('http_status')->nullable();
             $table->integer('rate_limit_limit')->nullable();

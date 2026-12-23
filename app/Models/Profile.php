@@ -22,6 +22,8 @@ class Profile extends Model
             'revision' => 'integer',
             'last_attempt_at' => 'datetime',
             'last_success_at' => 'datetime',
+            'last_failure_at' => 'datetime',
+            'details' => 'array',
         ];
     }
 

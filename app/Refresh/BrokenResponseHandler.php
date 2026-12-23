@@ -15,7 +15,7 @@ use App\Upstream\UpstreamResponse;
  */
 class BrokenResponseHandler implements ResponseHandler
 {
-    public function handle(Profile $profile, UpstreamResponse $response): void
+    public function handle(Profile $profile, UpstreamResponse $response): RefreshResult
     {
         $data = json_decode($response->body, true);
         $data = is_array($data) ? $data : [];
@@ -26,5 +26,7 @@ class BrokenResponseHandler implements ResponseHandler
         }
         $profile->last_success_at = now();
         $profile->save();
+
+        return RefreshResult::markedSuccess();
     }
 }

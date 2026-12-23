@@ -21,6 +21,25 @@ return [
 
     'job_timeout' => (int) env('FANSAPI_JOB_TIMEOUT', 30),
 
-    // Response handler used by the refresh job: "broken" (the incident). Spec 3 adds the correct one.
-    'handler' => env('FANSAPI_HANDLER', 'broken'),
+    // Response handler used by the refresh job: "safe" (correct) or "broken" (the incident, kept for the comparison).
+    'handler' => env('FANSAPI_HANDLER', 'safe'),
+
+    // Largest upstream body that is ever read (bytes). Over it, the response is invalid.
+    'max_response_bytes' => (int) env('FANSAPI_MAX_RESPONSE_BYTES', 262144),
+
+    // Unique-job lock lifetime. MUST exceed job_timeout plus the expected wait in the queue,
+    // otherwise a second job for the same profile could be queued while the first still runs.
+    'unique_lock_seconds' => (int) env('FANSAPI_UNIQUE_LOCK_SECONDS', 600),
+
+    'schedule' => [
+        'hot_threshold' => 100000, // strictly more than this is "hot"; exactly 100000 is not
+        'hot_hours' => 24,
+        'cold_hours' => 72,
+    ],
+
+    // Public profile fields are stored, capped. Anything else in a response is dropped.
+    'details' => [
+        'name_max' => 100,
+        'about_max' => 500,
+    ],
 ];

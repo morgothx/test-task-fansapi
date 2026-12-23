@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Refresh\BrokenResponseHandler;
 use App\Refresh\ResponseHandler;
+use App\Refresh\SafeResponseHandler;
 use App\Upstream\HttpProfileUpstream;
 use App\Upstream\ProfileUpstream;
 use Illuminate\Support\ServiceProvider;
@@ -18,8 +19,11 @@ class AppServiceProvider extends ServiceProvider
 
         // Handler chosen by configuration (workers read it at start: restart Horizon after a change).
         $this->app->bind(ResponseHandler::class, fn () => match (config('fansapi.handler')) {
+            'safe' => $this->app->make(SafeResponseHandler::class),
             'broken' => new BrokenResponseHandler,
-            default => throw new InvalidArgumentException('Unknown FANSAPI_HANDLER: '.config('fansapi.handler')),
+            default => throw new InvalidArgumentException(
+                'Unknown FANSAPI_HANDLER "'.config('fansapi.handler').'": use "safe" or "broken".'
+            ),
         });
     }
 
