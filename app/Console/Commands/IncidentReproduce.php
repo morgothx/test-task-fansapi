@@ -32,6 +32,10 @@ class IncidentReproduce extends Command
 
     public function handle(ScenarioStore $store, Dispatcher $bus): int
     {
+        // The reproduction describes a single attempt per refresh. The protection mode is stored in each job when it is
+        // dispatched, so fixing it here (this process dispatches every job) makes the evidence independent of the setting.
+        config(['fansapi.queue.protection' => 'off']);
+
         $configured = app(ResponseHandler::class)::class;
         $this->info("Handler configured in this process: {$configured}");
 

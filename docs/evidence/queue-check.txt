@@ -1,0 +1,17 @@
+docker compose exec horizon php artisan fansapi:check-queue   (inside the worker container, with the real settings)
++-----------------------------------------+-------+
+| Setting                                 | Value |
++-----------------------------------------+-------+
+| HTTP timeout (s)                        | 5     |
+| job timeout (s)                         | 30    |
+| supervisor timeout (s)                  | 60    |
+| run lock / account slot (s)             | 60    |
+| retry_after (s)                         | 90    |
+| per-account limit                       | 2     |
+| worker processes (smallest environment) | 3     |
+| longest pending time (s)                | 660   |
+| unique-job lock (s)                     | 720   |
+| pcntl loaded                            | yes   |
++-----------------------------------------+-------+
+Timeout order holds: HTTP < job < supervisor < retry_after; job < lock and slot < retry_after; account limit < processes.
+exit code: 0
