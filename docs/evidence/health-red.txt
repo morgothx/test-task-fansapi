@@ -1,0 +1,47 @@
+ Container fansapi-redis-1 Running 
+ Container fansapi-db-1 Running 
+ Container fansapi-redis-1 Waiting 
+ Container fansapi-db-1 Waiting 
+ Container fansapi-db-1 Healthy 
+ Container fansapi-redis-1 Healthy 
+ Container fansapi-app-run-6b1071c4e98d Creating 
+ Container fansapi-app-run-6b1071c4e98d Created 
+
+  ⨯⨯
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\HealthTest > it reports ok when postgres and redis…    
+  Expected response status code [200] but received 404.
+Failed asserting that 404 is identical to 200.
+
+  at tests/Feature/HealthTest.php:7
+      3▕ use Illuminate\Support\Facades\DB;
+      4▕ 
+      5▕ it('reports ok when postgres and redis answer', function () {
+      6▕     $this->getJson('/health')
+  ➜   7▕         ->assertOk()
+      8▕         ->assertExactJson(['status' => 'ok']);
+      9▕ });
+     10▕ 
+     11▕ it('returns 503 with a generic body when the database is unreachable', function () {
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\HealthTest > it returns 503 with a generic body whe…   
+  Expected response status code [503] but received 404.
+Failed asserting that 404 is identical to 503.
+
+  at tests/Feature/HealthTest.php:16
+     12▕     config(['database.connections.pgsql.host' => 'unreachable.invalid']);
+     13▕     DB::purge('pgsql');
+     14▕ 
+     15▕     $response = $this->getJson('/health')
+  ➜  16▕         ->assertStatus(503)
+     17▕         ->assertExactJson([
+     18▕             'error' => 'A required dependency is unavailable.',
+     19▕             'code' => 'dependency_unavailable',
+     20▕         ]);
+
+
+  Tests:    2 failed (2 assertions)
+  Duration: 0.33s
+
+

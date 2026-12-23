@@ -1,0 +1,25 @@
+ Container fansapi-redis-1 Running 
+ Container fansapi-db-1 Running 
+ Container fansapi-db-1 Waiting 
+ Container fansapi-redis-1 Waiting 
+ Container fansapi-redis-1 Healthy 
+ Container fansapi-db-1 Healthy 
+ Container fansapi-app-run-f68a8871117b Creating 
+ Container fansapi-app-run-f68a8871117b Created 
+
+   INFO  Configuration cache cleared successfully.  
+
+
+   PASS  Tests\Feature\FoundationTest
+  ✓ it runs against the testing database, never the development one      0.16s  
+  ✓ it keeps test queue traffic away from the development Horizon        0.01s  
+  ✓ it ships Redis queue, Redis cache and the Scout database driver as…  0.01s  
+  ✓ it denies the Horizon dashboard outside the local environment        0.07s  
+
+   PASS  Tests\Feature\HealthTest
+  ✓ it reports ok when postgres and redis answer                         0.04s  
+  ✓ it returns 503 with a generic body when the database is unreachable  0.02s  
+
+  Tests:    6 passed (15 assertions)
+  Duration: 0.54s
+

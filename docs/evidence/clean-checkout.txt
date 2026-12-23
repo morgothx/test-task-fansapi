@@ -1,0 +1,42 @@
+# Clean copy of the working tree (no .env, no vendor); project fansapi_clean, ports 8201/5436
+$ make up
+ Container fansapi_clean-db-1 Waiting 
+ Container fansapi_clean-db-1 Healthy 
+ Container fansapi_clean-redis-1 Healthy 
+ Container fansapi_clean-horizon-1 Healthy 
+ Container fansapi_clean-scheduler-1 Healthy 
+ Container fansapi_clean-app-1 Healthy 
+$ docker compose ps
+SERVICE     STATUS
+app         Up 11 seconds (healthy)
+db          Up 17 seconds (healthy)
+horizon     Up Less than a second
+redis       Up 17 seconds (healthy)
+scheduler   Up Less than a second
+$ curl /health
+{"status":"ok"} HTTP 200
+$ horizon:status
+
+   INFO  Horizon is running.  
+
+$ make test
+   INFO  Configuration cache cleared successfully.  
+
+
+   PASS  Tests\Feature\FoundationTest
+  ✓ it runs against the testing database, never the development one      0.12s  
+  ✓ it keeps test queue traffic away from the development Horizon        0.01s  
+  ✓ it ships Redis queue, Redis cache and the Scout database driver as…  0.01s  
+  ✓ it denies the Horizon dashboard outside the local environment        0.04s  
+
+   PASS  Tests\Feature\HealthTest
+  ✓ it reports ok when postgres and redis answer                         0.05s  
+  ✓ it returns 503 with a generic body when the database is unreachable  0.02s  
+
+  Tests:    6 passed (15 assertions)
+  Duration: 0.36s
+
+make test exit: 0
+$ second make up (idempotent)
+ Container fansapi_clean-horizon-1 Healthy 
+ Container fansapi_clean-app-1 Healthy 
