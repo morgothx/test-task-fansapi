@@ -1,25 +1,89 @@
- Container fansapi-redis-1 Running 
  Container fansapi-db-1 Running 
- Container fansapi-db-1 Waiting 
+ Container fansapi-redis-1 Running 
  Container fansapi-redis-1 Waiting 
- Container fansapi-redis-1 Healthy 
+ Container fansapi-db-1 Waiting 
  Container fansapi-db-1 Healthy 
- Container fansapi-app-run-f68a8871117b Creating 
- Container fansapi-app-run-f68a8871117b Created 
+ Container fansapi-redis-1 Healthy 
+ Container fansapi-app-run-1d4c6924473c Creating 
+ Container fansapi-app-run-1d4c6924473c Created 
 
    INFO  Configuration cache cleared successfully.  
 
 
+   PASS  Tests\Feature\BrokenHandlerReproductionTest
+  ✓ it old format: stays at 120000 / revision 10, success time advances  0.54s  
+  ✓ it new format: likes silently become 0 and revision moves to 11, ma… 0.09s  
+  ✓ it 429, 500 and account_not_found: last valid likes overwritten wit… 0.04s  
+  ✓ it 429, 500 and account_not_found: last valid likes overwritten wit… 0.04s  
+  ✓ it 429, 500 and account_not_found: last valid likes overwritten wit… 0.03s  
+  ✓ it older revision: revision 10 is accepted after revision 11 and ov… 0.05s  
+  ✓ it slow: job fails, nothing is written, no success recorded (a queu… 0.06s  
+
+   PASS  Tests\Feature\BrokenResponseHandlerTest
+  ✓ it reads likes from the top level only                               0.07s  
+  ✓ it stores 0 likes and the new revision for the new nested format (t… 0.05s  
+  ✓ it defaults a missing likes to 0 and leaves the revision alone when… 0.05s  
+  ✓ it defaults a missing likes to 0 and leaves the revision alone when… 0.05s  
+  ✓ it defaults a missing likes to 0 and leaves the revision alone when… 0.05s  
+  ✓ it marks every response it receives as a successful refresh with (2… 0.04s  
+  ✓ it marks every response it receives as a successful refresh with (4… 0.04s  
+  ✓ it marks every response it receives as a successful refresh with (4… 0.04s  
+  ✓ it marks every response it receives as a successful refresh with (5… 0.04s  
+  ✓ it stores the revision as received without comparing it to the stor… 0.03s  
+  ✓ it is selected by configuration and bound to the response handler c… 0.02s  
+
+   PASS  Tests\Feature\FakeUpstreamEndpointTest
+  ✓ it serves the scenario set for the account over HTTP with no scenar… 0.07s  
+  ✓ it answers two accounts independently                                0.02s  
+  ✓ it sets and resets scenarios through commands                        0.05s  
+  ✓ it does not set cookies on the simulated upstream                    0.02s  
+  ✓ it never references a real upstream host in application code         0.03s  
+  ✓ it queues a refresh and sets the scenario with profiles:refresh      0.03s  
+
+   PASS  Tests\Feature\FakeUpstreamScenarioTest
+  ✓ it serves the old format exactly as the exercise defines it          0.02s  
+  ✓ it serves the new format with likes inside profile and revision at…  0.01s  
+  ✓ it answers 429 without Retry-After and with no remaining budget      0.01s  
+  ✓ it answers 500 with an empty body                                    0.01s  
+  ✓ it answers 404 account_not_found with the FansAPI body               0.01s  
+  ✓ it answers 404 without a code for an unknown username                0.01s  
+  ✓ it delivers revision 11 first and revision 10 afterwards, with diff… 0.01s  
+  ✓ it sends both rate-limit headers and counts them down                0.01s  
+  ✓ it keeps accounts independent: one throttled, one healthy            0.01s  
+  ✓ it falls back to the default scenario for an account without one an… 0.01s  
+  ✓ it stalls the slow scenario for the configured delay and then answe… 0.01s  
+  ✓ it keeps the timeout ordering http < slow delay < job timeout        0.01s  
+
    PASS  Tests\Feature\FoundationTest
-  ✓ it runs against the testing database, never the development one      0.16s  
+  ✓ it runs against the testing database, never the development one      0.02s  
   ✓ it keeps test queue traffic away from the development Horizon        0.01s  
   ✓ it ships Redis queue, Redis cache and the Scout database driver as…  0.01s  
-  ✓ it denies the Horizon dashboard outside the local environment        0.07s  
+  ✓ it denies the Horizon dashboard outside the local environment        0.04s  
 
    PASS  Tests\Feature\HealthTest
-  ✓ it reports ok when postgres and redis answer                         0.04s  
-  ✓ it returns 503 with a generic body when the database is unreachable  0.02s  
+  ✓ it reports ok when postgres and redis answer                         0.03s  
+  ✓ it returns 503 with a generic body when the database is unreachable  0.01s  
 
-  Tests:    6 passed (15 assertions)
-  Duration: 0.54s
+   PASS  Tests\Feature\HttpProfileUpstreamTest
+  ✓ it returns 4xx and 5xx as ordinary responses, not exceptions with (… 0.01s  
+  ✓ it returns 4xx and 5xx as ordinary responses, not exceptions with d… 0.01s  
+  ✓ it returns 4xx and 5xx as ordinary responses, not exceptions with (… 0.01s  
+  ✓ it calls the configured simulated upstream and nothing else          0.01s  
+  ✓ it reports no response when the connection times out                 0.01s  
+
+   PASS  Tests\Feature\ProfileTest
+  ✓ it rejects a second profile with the same username and keeps exactl… 0.03s  
+  ✓ it stores last attempt and last success as separate values           0.03s  
+  ✓ it creates the baseline profile repeatably at 120000 likes and revi… 0.04s  
+
+   PASS  Tests\Feature\RefreshJobLoggingTest
+  ✓ it writes every job log line with account, profile, job id and atte… 0.04s  
+  ✓ it logs the http status and both rate-limit values of the attempt    0.04s  
+  ✓ it logs an unknown outcome, fails the job and leaves stored data un… 0.03s  
+  ✓ it never writes response bodies or other payload content to the log… 0.03s  
+  ✓ it clears the log context when the job ends                          0.04s  
+  ✓ it records an attempt row with the handler class and the http statu… 0.04s  
+
+  Tests:    56 passed (166 assertions)
+  Duration: 2.45s
 
