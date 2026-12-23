@@ -1,0 +1,7 @@
+   FAILED  Tests\Feature\RefreshJobLoggingTest > it writes every job…   Error   
+   FAILED  Tests\Feature\RefreshJobLoggingTest > it logs the http sta…  Error   
+   FAILED  Tests\Feature\RefreshJobLoggingTest > it logs an unknown outcome,…   
+   FAILED  Tests\Feature\RefreshJobLoggingTest > it never writes resp…  Error   
+   FAILED  Tests\Feature\RefreshJobLoggingTest > it clears the log co…  Error   
+   FAILED  Tests\Feature\RefreshJobLoggingTest > it records an attemp…  Error   
+  Tests:    6 failed, 42 passed (99 assertions)

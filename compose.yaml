@@ -45,6 +45,8 @@ services:
   horizon:
     <<: *app
     command: ["php", "artisan", "horizon"]
+    # `horizon:terminate` (needed to load a new FANSAPI_HANDLER) makes it exit; restart with fresh config.
+    restart: unless-stopped
     # The base image's own healthcheck probes the Caddy admin API (disabled here).
     healthcheck:
       disable: true
@@ -55,6 +57,7 @@ services:
   scheduler:
     <<: *app
     command: ["php", "artisan", "schedule:work"]
+    restart: unless-stopped
     healthcheck:
       disable: true
     depends_on:
