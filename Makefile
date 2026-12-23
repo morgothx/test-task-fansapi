@@ -1,7 +1,7 @@
 # Thin wrappers over `docker compose`; every target has a direct equivalent
 # (listed in the README). Nothing here needs PHP or Composer on the host.
 SHELL := /bin/bash
-.PHONY: up down test test-evidence shell artisan
+.PHONY: up down test test-evidence shell artisan workload-before workload-mixed workload-after workload-compare
 
 COMPOSE ?= docker compose
 TEST     = $(COMPOSE) run --rm -T -e RUN_MIGRATIONS=false app composer test
@@ -31,3 +31,16 @@ shell:
 
 artisan:
 	$(COMPOSE) exec app php artisan $(ARGS)
+
+# The same two-account workload with the two switches fixed (handler, queue protection). See scripts/workload.sh.
+workload-before: .env
+	./scripts/workload.sh broken off before
+
+workload-mixed: .env
+	./scripts/workload.sh safe off mixed
+
+workload-after: .env
+	./scripts/workload.sh safe on after
+
+workload-compare:
+	$(COMPOSE) exec -T app php artisan workload:compare docs/evidence/workload-before.json docs/evidence/workload-mixed.json docs/evidence/workload-after.json --output=docs/evidence/workload-comparison.md
