@@ -1,0 +1,50 @@
+Same file as docs/evidence/queue-red-job-behaviour.txt, run after tasks 1.1-6.1 (retry policy, recorder, hold middleware, job integration).
+Command: docker compose exec app php artisan test tests/Feature/QueueBehaviourTest.php
+The test file is the one of the red commit (40 tests, only the 6th guard got `->group('guard')` since); see queue-red-job-behaviour.txt (34 failed, 6 passed).
+------------------------------------------------------------------------------------------------------------
+
+   PASS  Tests\Feature\QueueBehaviourTest
+  ✓ it releases a 429 that announces Retry-After for at least that long… 0.74s  
+  ✓ it releases a 429 that announces Retry-After for at least that long… 0.16s  
+  ✓ it bounds a huge Retry-After by the configured maximum               0.09s  
+  ✓ it understands Retry-After given as an HTTP date                     0.08s  
+  ✓ it ignores an unusable Retry-After and releases within the random r… 0.08s  
+  ✓ it ignores an unusable Retry-After and releases within the random r… 0.09s  
+  ✓ it ignores an unusable Retry-After and releases within the random r… 0.07s  
+  ✓ it releases a 429 without Retry-After within the configured range w… 0.12s  
+  ✓ it releases a 429 without Retry-After within the configured range w… 0.12s  
+  ✓ it ends the job with its own reason when the rate-limit releases ar… 0.31s  
+  ✓ it does not spend the temporary budget on rate limits                0.21s  
+  ✓ it retries a temporary failure after a jittered, doubling, bounded…  0.11s  
+  ✓ it retries a temporary failure after a jittered, doubling, bounded…  0.10s  
+  ✓ it ends the job as failed on the fourth temporary failure, keeping…  0.13s  
+  ✓ it treats a missing response (timeout) as a temporary failure        0.06s  
+  ✓ it records the success of a retry after an earlier failure and keep… 0.08s  
+  ✓ it lets an older answer that arrives through a retry change nothing  0.12s  
+  ✓ it never retries a permanent failure with dataset "account not foun… 0.07s  
+  ✓ it never retries a permanent failure with dataset "malformed body"   0.07s  
+  ✓ it never retries a permanent failure with dataset "forbidden"        0.06s  
+  ✓ it sends no request for an account that is cooling and puts its job… 0.10s  
+  ✓ it keeps refreshing a healthy account while another account cools    0.10s  
+  ✓ it resumes an account on its own once the cooling is over, spreadin… 0.09s  
+  ✓ it holds a job when its account is at its concurrency limit and sen… 0.08s  
+  ✓ it keeps the per-account limit below the number of worker processes… 0.04s  
+  ✓ it does not run a second attempt of a profile while one is running,… 0.13s  
+  ✓ it counts an attempt left running by a dead worker as a lost tempor… 0.07s  
+  ✓ it ends the job without a request when a lost attempt spends the la… 0.06s  
+  ✓ it writes a running row before the request and closes it afterwards  0.06s  
+  ✓ it stores when the job was ready and when it started, so waiting ti… 0.10s  
+  ✓ it stores the queue delivery number and the real request number apa… 0.06s  
+  ✓ it gives every job a maximum pending time counted from its dispatch  0.06s  
+  ✓ it records pending_time_exceeded when the queue fails the job for w… 0.06s  
+  ✓ it does not record a second reason when the job already gave up on…  0.09s  
+  ✓ it logs account, profile, job, both attempt numbers, class, decisio… 0.08s  
+  ✓ it keeps one attempt and no holds when protection is off, and still… 0.06s  
+  ✓ it keeps a job dispatched with protection off behaving as off after… 0.07s  
+  ✓ it keeps a job dispatched with protection on behaving as on after t… 0.08s  
+  ✓ it stores the workload run on every row the job writes, held or not  0.07s  
+  ✓ it raises the failure when a job that cannot be put back runs witho… 0.09s  
+
+  Tests:    40 passed (195 assertions)
+  Duration: 4.53s
+

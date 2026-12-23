@@ -1,366 +1,374 @@
-Queue behaviour tests (tests/Feature/QueueBehaviourTest.php) run against the job as it is at the end of spec
-protect-the-data (single attempt, no holds, no retries). Recorded BEFORE any change to the job's behaviour.
+Queue behaviour tests (tests/Feature/QueueBehaviourTest.php), run at commit 9f12069 "test(queue): add failing-first queue
+behaviour tests (red)" in a separate git worktree (no queue implementation in it: only the settings and attempt columns
+of commit 3dfd739 exist). This replaces the first red recording, in which 7 tests failed for the wrong reason (a bug in the
+test helper `respondWith()`: the first Http::fake wins, so later responses were ignored). The helper is fixed in this commit.
 
-Result: 31 behaviour tests FAIL on assertions (none on a missing class or an error: the helper that hands the job
-to a worker tolerates a missing middleware or hook, and the tests assert their presence first).
-5 tests PASS from the start. They are GUARDS: they protect behaviour that already exists, so they cannot be seen
-failing first. Each, with the reason it passes:
-  1. retry success keeps history        - the job already records one attempt row per run and the second delivery
-                                          is a plain run; there is nothing to hold or delay yet.
-  2. older answer through a retry       - the revision rule is spec protect-the-data (conditional UPDATE).
-  3. healthy account keeps refreshing   - nothing cools or holds an account yet, so a healthy account is untouched.
-  4. per-account limit < workers        - a configuration guard: the new `account_limit` setting (task 1.1) is 2 and
-                                          every Horizon environment has 3 or 10 processes.
-  5. protection off: one attempt        - `off` is meant to behave like the current job; it fails once, no holds.
-Not in this file, for the same reason (they will be added as guards when the pieces exist): the timeout order
-(tasks 7.1, the values are already in order) and replay after the write (task 7.3, spec protect-the-data already
-protects the data).
+How to reproduce:
+  git worktree add .worktrees/red 9f12069 && cp -r vendor .worktrees/red/ && cp .env .worktrees/red/
+  docker compose exec -w /app/.worktrees/red app php artisan test tests/Feature/QueueBehaviourTest.php
 
-Command: docker compose exec app php artisan test tests/Feature/QueueBehaviourTest.php
+Result: 34 failed, 6 passed.
+- 32 fail on an assertion about behaviour that does not exist yet (retry, release, hold, budgets, columns...).
+- 2 fail with "Undefined property App\Jobs\RefreshProfileJob::$protection": the job does not yet store the mode it was
+  dispatched with, i.e. the feature under test is missing (a missing property rather than a wrong value).
+- 6 pass from the start. They protect behaviour that already exists, so they cannot be seen failing first:
+  1. retry success keeps history      2. older answer through a retry (revision rule of spec protect-the-data)
+  3. healthy account keeps refreshing (nothing cools an account yet)   4. per-account limit < workers (configuration)
+  5. protection off: one attempt, data protected (off is meant to behave like the current job)
+  6. a job that cannot be put back raises the failure without a queue (the current job already rethrows its failure;
+     it was not in the `guard` group in commit 3 and is added to it afterwards)
+Order of events, stated plainly: 36 of these 40 tests were written and seen failing before any implementation (first recording);
+4 were added during the implementation (mode belongs to the job in both directions, run id on rows, sync driver). This run puts
+all 40 against the tree without the implementation, which is the reproducible form of the red evidence.
+Not in this file: the timeout order and the replay (added as guards when those pieces exist).
 ------------------------------------------------------------------------------------------------------------
 
    FAIL  Tests\Feature\QueueBehaviourTest
-  ⨯ it releases a 429 that announces Retry-After for at least that long… 1.76s  
-  ⨯ it releases a 429 that announces Retry-After for at least that long… 0.17s  
-  ⨯ it bounds a huge Retry-After by the configured maximum               0.17s  
-  ⨯ it understands Retry-After given as an HTTP date                     0.16s  
-  ⨯ it ignores an unusable Retry-After and releases within the random r… 0.26s  
-  ⨯ it ignores an unusable Retry-After and releases within the random r… 0.19s  
-  ⨯ it ignores an unusable Retry-After and releases within the random r… 0.12s  
-  ⨯ it releases a 429 without Retry-After within the configured range w… 0.12s  
-  ⨯ it releases a 429 without Retry-After within the configured range w… 0.10s  
-  ⨯ it ends the job with its own reason when the rate-limit releases ar… 0.15s  
-  ⨯ it does not spend the temporary budget on rate limits                0.25s  
-  ⨯ it retries a temporary failure after a jittered, doubling, bounded…  0.18s  
-  ⨯ it retries a temporary failure after a jittered, doubling, bounded…  0.16s  
-  ⨯ it ends the job as failed on the fourth temporary failure, keeping…  0.17s  
-  ⨯ it treats a missing response (timeout) as a temporary failure        0.09s  
-  ✓ it records the success of a retry after an earlier failure and keep… 0.18s  
-  ✓ it lets an older answer that arrives through a retry change nothing  0.16s  
-  ⨯ it never retries a permanent failure with dataset "account not foun… 0.17s  
-  ⨯ it never retries a permanent failure with dataset "malformed body"   0.18s  
-  ⨯ it never retries a permanent failure with dataset "forbidden"        0.19s  
-  ⨯ it sends no request for an account that is cooling and puts its job… 0.12s  
-  ✓ it keeps refreshing a healthy account while another account cools    0.10s  
-  ⨯ it resumes an account on its own once the cooling is over, spreadin… 0.23s  
-  ⨯ it holds a job when its account is at its concurrency limit and sen… 0.20s  
-  ✓ it keeps the per-account limit below the number of worker processes… 0.12s  
-  ⨯ it does not run a second attempt of a profile while one is running,… 0.19s  
-  ⨯ it counts an attempt left running by a dead worker as a lost tempor… 0.16s  
-  ⨯ it ends the job without a request when a lost attempt spends the la… 0.18s  
-  ⨯ it writes a running row before the request and closes it afterwards  0.17s  
-  ⨯ it stores when the job was ready and when it started, so waiting ti… 0.16s  
-  ⨯ it stores the queue delivery number and the real request number apa… 0.19s  
-  ⨯ it gives every job a maximum pending time counted from its dispatch  0.07s  
-  ⨯ it records pending_time_exceeded when the queue fails the job for w… 0.07s  
-  ⨯ it does not record a second reason when the job already gave up on…  0.09s  
-  ⨯ it logs account, profile, job, both attempt numbers, class, decisio… 0.17s  
-  ✓ it keeps one attempt and no holds when protection is off, and still… 0.16s  
+  ⨯ it releases a 429 that announces Retry-After for at least that long… 0.46s  
+  ⨯ it releases a 429 that announces Retry-After for at least that long… 0.04s  
+  ⨯ it bounds a huge Retry-After by the configured maximum               0.05s  
+  ⨯ it understands Retry-After given as an HTTP date                     0.03s  
+  ⨯ it ignores an unusable Retry-After and releases within the random r… 0.04s  
+  ⨯ it ignores an unusable Retry-After and releases within the random r… 0.03s  
+  ⨯ it ignores an unusable Retry-After and releases within the random r… 0.03s  
+  ⨯ it releases a 429 without Retry-After within the configured range w… 0.04s  
+  ⨯ it releases a 429 without Retry-After within the configured range w… 0.04s  
+  ⨯ it ends the job with its own reason when the rate-limit releases ar… 0.04s  
+  ⨯ it does not spend the temporary budget on rate limits                0.07s  
+  ⨯ it retries a temporary failure after a jittered, doubling, bounded…  0.04s  
+  ⨯ it retries a temporary failure after a jittered, doubling, bounded…  0.04s  
+  ⨯ it ends the job as failed on the fourth temporary failure, keeping…  0.05s  
+  ⨯ it treats a missing response (timeout) as a temporary failure        0.04s  
+  ✓ it records the success of a retry after an earlier failure and keep… 0.05s  
+  ✓ it lets an older answer that arrives through a retry change nothing  0.05s  
+  ⨯ it never retries a permanent failure with dataset "account not foun… 0.04s  
+  ⨯ it never retries a permanent failure with dataset "malformed body"   0.03s  
+  ⨯ it never retries a permanent failure with dataset "forbidden"        0.04s  
+  ⨯ it sends no request for an account that is cooling and puts its job… 0.05s  
+  ✓ it keeps refreshing a healthy account while another account cools    0.05s  
+  ⨯ it resumes an account on its own once the cooling is over, spreadin… 0.05s  
+  ⨯ it holds a job when its account is at its concurrency limit and sen… 0.04s  
+  ✓ it keeps the per-account limit below the number of worker processes… 0.04s  
+  ⨯ it does not run a second attempt of a profile while one is running,… 0.05s  
+  ⨯ it counts an attempt left running by a dead worker as a lost tempor… 0.06s  
+  ⨯ it ends the job without a request when a lost attempt spends the la… 0.06s  
+  ⨯ it writes a running row before the request and closes it afterwards  0.06s  
+  ⨯ it stores when the job was ready and when it started, so waiting ti… 0.06s  
+  ⨯ it stores the queue delivery number and the real request number apa… 0.06s  
+  ⨯ it gives every job a maximum pending time counted from its dispatch  0.05s  
+  ⨯ it records pending_time_exceeded when the queue fails the job for w… 0.06s  
+  ⨯ it does not record a second reason when the job already gave up on…  0.06s  
+  ⨯ it logs account, profile, job, both attempt numbers, class, decisio… 0.05s  
+  ✓ it keeps one attempt and no holds when protection is off, and still… 0.05s  
+  ⨯ it keeps a job dispatched with protection off behaving as off after… 0.05s  
+  ⨯ it keeps a job dispatched with protection on behaving as on after t… 0.05s  
+  ⨯ it stores the workload run on every row the job writes, held or not  0.06s  
+  ✓ it raises the failure when a job that cannot be put back runs witho… 0.07s  
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it releases a 429 that announc…   
   Failed asserting that false is true.
 
-  at tests/Feature/QueueBehaviourTest.php:71
-     67▕ 
-     68▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
-     69▕ 
-     70▕     $row = rows($this->burst)->sole();
-  ➜  71▕     expect($delivery->isReleased())->toBeTrue()
-     72▕         ->and($delivery->releaseDelay)->toBe($expected)
-     73▕         ->and($delivery->hasFailed())->toBeFalse()
-     74▕         ->and($row->failure_class)->toBe('rate_limited')
-     75▕         ->and($row->decision)->toBe('release')
+  at tests/Feature/QueueBehaviourTest.php:75
+     71▕ 
+     72▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
+     73▕ 
+     74▕     $row = rows($this->burst)->sole();
+  ➜  75▕     expect($delivery->isReleased())->toBeTrue()
+     76▕         ->and($delivery->releaseDelay)->toBe($expected)
+     77▕         ->and($delivery->hasFailed())->toBeFalse()
+     78▕         ->and($row->failure_class)->toBe('rate_limited')
+     79▕         ->and($row->decision)->toBe('release')
 
-  1   tests/Feature/QueueBehaviourTest.php:71
+  1   tests/Feature/QueueBehaviourTest.php:75
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it releases a 429 that announc…   
   Failed asserting that false is true.
 
-  at tests/Feature/QueueBehaviourTest.php:71
-     67▕ 
-     68▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
-     69▕ 
-     70▕     $row = rows($this->burst)->sole();
-  ➜  71▕     expect($delivery->isReleased())->toBeTrue()
-     72▕         ->and($delivery->releaseDelay)->toBe($expected)
-     73▕         ->and($delivery->hasFailed())->toBeFalse()
-     74▕         ->and($row->failure_class)->toBe('rate_limited')
-     75▕         ->and($row->decision)->toBe('release')
+  at tests/Feature/QueueBehaviourTest.php:75
+     71▕ 
+     72▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
+     73▕ 
+     74▕     $row = rows($this->burst)->sole();
+  ➜  75▕     expect($delivery->isReleased())->toBeTrue()
+     76▕         ->and($delivery->releaseDelay)->toBe($expected)
+     77▕         ->and($delivery->hasFailed())->toBeFalse()
+     78▕         ->and($row->failure_class)->toBe('rate_limited')
+     79▕         ->and($row->decision)->toBe('release')
 
-  1   tests/Feature/QueueBehaviourTest.php:71
+  1   tests/Feature/QueueBehaviourTest.php:75
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it bounds a huge Retry-After b…   
   Failed asserting that null is identical to 20.
 
-  at tests/Feature/QueueBehaviourTest.php:89
-     85▕     respondWith(429, ['Retry-After' => '3600']);
-     86▕ 
-     87▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
-     88▕ 
-  ➜  89▕     expect($delivery->releaseDelay)->toBe(20);
-     90▕ });
-     91▕ 
-     92▕ it('understands Retry-After given as an HTTP date', function () {
-     93▕     respondWith(429, ['Retry-After' => 'Wed, 23 Dec 2026 10:00:10 GMT']);
+  at tests/Feature/QueueBehaviourTest.php:93
+     89▕     respondWith(429, ['Retry-After' => '3600']);
+     90▕ 
+     91▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
+     92▕ 
+  ➜  93▕     expect($delivery->releaseDelay)->toBe(20);
+     94▕ });
+     95▕ 
+     96▕ it('understands Retry-After given as an HTTP date', function () {
+     97▕     respondWith(429, ['Retry-After' => 'Wed, 23 Dec 2026 10:00:10 GMT']);
 
-  1   tests/Feature/QueueBehaviourTest.php:89
+  1   tests/Feature/QueueBehaviourTest.php:93
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it understands Retry-After giv…   
   Failed asserting that null is identical to 10.
 
-  at tests/Feature/QueueBehaviourTest.php:97
-     93▕     respondWith(429, ['Retry-After' => 'Wed, 23 Dec 2026 10:00:10 GMT']);
-     94▕ 
-     95▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
-     96▕ 
-  ➜  97▕     expect($delivery->releaseDelay)->toBe(10);
-     98▕ });
-     99▕ 
-    100▕ it('ignores an unusable Retry-After and releases within the random range', function (string $header, float $fraction, int $expected) {
-    101▕     fixRandomness($fraction);
+  at tests/Feature/QueueBehaviourTest.php:101
+     97▕     respondWith(429, ['Retry-After' => 'Wed, 23 Dec 2026 10:00:10 GMT']);
+     98▕ 
+     99▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
+    100▕ 
+  ➜ 101▕     expect($delivery->releaseDelay)->toBe(10);
+    102▕ });
+    103▕ 
+    104▕ it('ignores an unusable Retry-After and releases within the random range', function (string $header, float $fraction, int $expected) {
+    105▕     fixRandomness($fraction);
 
-  1   tests/Feature/QueueBehaviourTest.php:97
+  1   tests/Feature/QueueBehaviourTest.php:101
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it ignores an unusable Retry-A…   
   Failed asserting that null is identical to 3.
 
-  at tests/Feature/QueueBehaviourTest.php:106
-    102▕     respondWith(429, ['Retry-After' => $header]);
-    103▕ 
-    104▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
-    105▕ 
-  ➜ 106▕     expect($delivery->releaseDelay)->toBe($expected);
-    107▕ })->with([
-    108▕     'empty, lowest' => ['', 0.0, 3],
-    109▕     'negative, highest' => ['-5', 1.0, 8],
-    110▕     'garbage, lowest' => ['soon', 0.0, 3],
+  at tests/Feature/QueueBehaviourTest.php:110
+    106▕     respondWith(429, ['Retry-After' => $header]);
+    107▕ 
+    108▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
+    109▕ 
+  ➜ 110▕     expect($delivery->releaseDelay)->toBe($expected);
+    111▕ })->with([
+    112▕     'empty, lowest' => ['', 0.0, 3],
+    113▕     'negative, highest' => ['-5', 1.0, 8],
+    114▕     'garbage, lowest' => ['soon', 0.0, 3],
 
-  1   tests/Feature/QueueBehaviourTest.php:106
+  1   tests/Feature/QueueBehaviourTest.php:110
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it ignores an unusable Retry-A…   
   Failed asserting that null is identical to 8.
 
-  at tests/Feature/QueueBehaviourTest.php:106
-    102▕     respondWith(429, ['Retry-After' => $header]);
-    103▕ 
-    104▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
-    105▕ 
-  ➜ 106▕     expect($delivery->releaseDelay)->toBe($expected);
-    107▕ })->with([
-    108▕     'empty, lowest' => ['', 0.0, 3],
-    109▕     'negative, highest' => ['-5', 1.0, 8],
-    110▕     'garbage, lowest' => ['soon', 0.0, 3],
+  at tests/Feature/QueueBehaviourTest.php:110
+    106▕     respondWith(429, ['Retry-After' => $header]);
+    107▕ 
+    108▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
+    109▕ 
+  ➜ 110▕     expect($delivery->releaseDelay)->toBe($expected);
+    111▕ })->with([
+    112▕     'empty, lowest' => ['', 0.0, 3],
+    113▕     'negative, highest' => ['-5', 1.0, 8],
+    114▕     'garbage, lowest' => ['soon', 0.0, 3],
 
-  1   tests/Feature/QueueBehaviourTest.php:106
+  1   tests/Feature/QueueBehaviourTest.php:110
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it ignores an unusable Retry-A…   
   Failed asserting that null is identical to 3.
 
-  at tests/Feature/QueueBehaviourTest.php:106
-    102▕     respondWith(429, ['Retry-After' => $header]);
-    103▕ 
-    104▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
-    105▕ 
-  ➜ 106▕     expect($delivery->releaseDelay)->toBe($expected);
-    107▕ })->with([
-    108▕     'empty, lowest' => ['', 0.0, 3],
-    109▕     'negative, highest' => ['-5', 1.0, 8],
-    110▕     'garbage, lowest' => ['soon', 0.0, 3],
+  at tests/Feature/QueueBehaviourTest.php:110
+    106▕     respondWith(429, ['Retry-After' => $header]);
+    107▕ 
+    108▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
+    109▕ 
+  ➜ 110▕     expect($delivery->releaseDelay)->toBe($expected);
+    111▕ })->with([
+    112▕     'empty, lowest' => ['', 0.0, 3],
+    113▕     'negative, highest' => ['-5', 1.0, 8],
+    114▕     'garbage, lowest' => ['soon', 0.0, 3],
 
-  1   tests/Feature/QueueBehaviourTest.php:106
+  1   tests/Feature/QueueBehaviourTest.php:110
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it releases a 429 without Retr…   
   Failed asserting that null is identical to 3.
 
-  at tests/Feature/QueueBehaviourTest.php:119
-    115▕     $this->upstream->set('acct_burst', Scenario::RateLimited);
-    116▕ 
-    117▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
-    118▕ 
-  ➜ 119▕     expect($delivery->releaseDelay)->toBe($expected);
-    120▕ })->with([[0.0, 3], [1.0, 8]]);
-    121▕ 
-    122▕ it('ends the job with its own reason when the rate-limit releases are spent', function () {
-    123▕     $this->upstream->set('acct_burst', Scenario::RateLimited);
+  at tests/Feature/QueueBehaviourTest.php:123
+    119▕     $this->upstream->set('acct_burst', Scenario::RateLimited);
+    120▕ 
+    121▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
+    122▕ 
+  ➜ 123▕     expect($delivery->releaseDelay)->toBe($expected);
+    124▕ })->with([[0.0, 3], [1.0, 8]]);
+    125▕ 
+    126▕ it('ends the job with its own reason when the rate-limit releases are spent', function () {
+    127▕     $this->upstream->set('acct_burst', Scenario::RateLimited);
 
-  1   tests/Feature/QueueBehaviourTest.php:119
+  1   tests/Feature/QueueBehaviourTest.php:123
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it releases a 429 without Retr…   
   Failed asserting that null is identical to 8.
 
-  at tests/Feature/QueueBehaviourTest.php:119
-    115▕     $this->upstream->set('acct_burst', Scenario::RateLimited);
-    116▕ 
-    117▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
-    118▕ 
-  ➜ 119▕     expect($delivery->releaseDelay)->toBe($expected);
-    120▕ })->with([[0.0, 3], [1.0, 8]]);
-    121▕ 
-    122▕ it('ends the job with its own reason when the rate-limit releases are spent', function () {
-    123▕     $this->upstream->set('acct_burst', Scenario::RateLimited);
+  at tests/Feature/QueueBehaviourTest.php:123
+    119▕     $this->upstream->set('acct_burst', Scenario::RateLimited);
+    120▕ 
+    121▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
+    122▕ 
+  ➜ 123▕     expect($delivery->releaseDelay)->toBe($expected);
+    124▕ })->with([[0.0, 3], [1.0, 8]]);
+    125▕ 
+    126▕ it('ends the job with its own reason when the rate-limit releases are spent', function () {
+    127▕     $this->upstream->set('acct_burst', Scenario::RateLimited);
 
-  1   tests/Feature/QueueBehaviourTest.php:119
+  1   tests/Feature/QueueBehaviourTest.php:123
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it ends the job with its own r…   
   Failed asserting that false is true.
 
-  at tests/Feature/QueueBehaviourTest.php:127
-    123▕     $this->upstream->set('acct_burst', Scenario::RateLimited);
-    124▕     $job = new RefreshProfileJob($this->burst->id);
-    125▕ 
-    126▕     foreach (range(1, 6) as $delivery) {
-  ➜ 127▕         expect(deliver($job, $delivery)->isReleased())->toBeTrue();
-    128▕         later(60);
-    129▕     }
-    130▕     $last = deliver($job, 7);
-    131▕
+  at tests/Feature/QueueBehaviourTest.php:131
+    127▕     $this->upstream->set('acct_burst', Scenario::RateLimited);
+    128▕     $job = new RefreshProfileJob($this->burst->id);
+    129▕ 
+    130▕     foreach (range(1, 6) as $delivery) {
+  ➜ 131▕         expect(deliver($job, $delivery)->isReleased())->toBeTrue();
+    132▕         later(60);
+    133▕     }
+    134▕     $last = deliver($job, 7);
+    135▕
 
-  1   tests/Feature/QueueBehaviourTest.php:127
+  1   tests/Feature/QueueBehaviourTest.php:131
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it does not spend the temporar…   
   Failed asserting that false is true.
 
-  at tests/Feature/QueueBehaviourTest.php:150
-    146▕ 
-    147▕     $this->upstream->set('acct_burst', Scenario::ServerError);
-    148▕     $afterwards = deliver($job, 7);
-    149▕ 
-  ➜ 150▕     expect($afterwards->isReleased())->toBeTrue()->and($afterwards->hasFailed())->toBeFalse();
-    151▕ });
-    152▕ 
-    153▕ /* ---------- temporary failures ---------- */
-    154▕
+  at tests/Feature/QueueBehaviourTest.php:154
+    150▕ 
+    151▕     $this->upstream->set('acct_burst', Scenario::ServerError);
+    152▕     $afterwards = deliver($job, 7);
+    153▕ 
+  ➜ 154▕     expect($afterwards->isReleased())->toBeTrue()->and($afterwards->hasFailed())->toBeFalse();
+    155▕ });
+    156▕ 
+    157▕ /* ---------- temporary failures ---------- */
+    158▕
 
-  1   tests/Feature/QueueBehaviourTest.php:150
-
-  ────────────────────────────────────────────────────────────────────────────  
-   FAILED  Tests\Feature\QueueBehaviourTest > it retries a temporary failure…   
-  Failed asserting that false is true.
-
-  at tests/Feature/QueueBehaviourTest.php:164
-    160▕     $delays = [];
-    161▕     foreach ([1, 2, 3] as $delivery) {
-    162▕         $result = deliver($job, $delivery);
-    163▕         $delays[] = $result->releaseDelay;
-  ➜ 164▕         expect($result->isReleased())->toBeTrue();
-    165▕     }
-    166▕ 
-    167▕     expect($delays)->toBe($expected)
-    168▕         ->and(rows($this->burst)->pluck('failure_class')->unique()->all())->toBe(['temporary'])
-
-  1   tests/Feature/QueueBehaviourTest.php:164
+  1   tests/Feature/QueueBehaviourTest.php:154
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it retries a temporary failure…   
   Failed asserting that false is true.
 
-  at tests/Feature/QueueBehaviourTest.php:164
-    160▕     $delays = [];
-    161▕     foreach ([1, 2, 3] as $delivery) {
-    162▕         $result = deliver($job, $delivery);
-    163▕         $delays[] = $result->releaseDelay;
-  ➜ 164▕         expect($result->isReleased())->toBeTrue();
-    165▕     }
-    166▕ 
-    167▕     expect($delays)->toBe($expected)
-    168▕         ->and(rows($this->burst)->pluck('failure_class')->unique()->all())->toBe(['temporary'])
+  at tests/Feature/QueueBehaviourTest.php:168
+    164▕     $delays = [];
+    165▕     foreach ([1, 2, 3] as $delivery) {
+    166▕         $result = deliver($job, $delivery);
+    167▕         $delays[] = $result->releaseDelay;
+  ➜ 168▕         expect($result->isReleased())->toBeTrue();
+    169▕     }
+    170▕ 
+    171▕     expect($delays)->toBe($expected)
+    172▕         ->and(rows($this->burst)->pluck('failure_class')->unique()->all())->toBe(['temporary'])
 
-  1   tests/Feature/QueueBehaviourTest.php:164
+  1   tests/Feature/QueueBehaviourTest.php:168
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\QueueBehaviourTest > it retries a temporary failure…   
+  Failed asserting that false is true.
+
+  at tests/Feature/QueueBehaviourTest.php:168
+    164▕     $delays = [];
+    165▕     foreach ([1, 2, 3] as $delivery) {
+    166▕         $result = deliver($job, $delivery);
+    167▕         $delays[] = $result->releaseDelay;
+  ➜ 168▕         expect($result->isReleased())->toBeTrue();
+    169▕     }
+    170▕ 
+    171▕     expect($delays)->toBe($expected)
+    172▕         ->and(rows($this->burst)->pluck('failure_class')->unique()->all())->toBe(['temporary'])
+
+  1   tests/Feature/QueueBehaviourTest.php:168
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it ends the job as failed on t…   
   Failed asserting that false is true.
 
-  at tests/Feature/QueueBehaviourTest.php:184
-    180▕     }
-    181▕ 
-    182▕     $fourth = deliver($job, 4);
-    183▕ 
-  ➜ 184▕     expect($fourth->hasFailed())->toBeTrue()
-    185▕         ->and($fourth->isReleased())->toBeFalse()
-    186▕         ->and($this->burst->fresh()->last_failure_reason)->toBe('http_500')
-    187▕         ->and(rows($this->burst))->toHaveCount(4)
-    188▕         ->and(rows($this->burst)->last()->decision)->toBe('give_up');
+  at tests/Feature/QueueBehaviourTest.php:188
+    184▕     }
+    185▕ 
+    186▕     $fourth = deliver($job, 4);
+    187▕ 
+  ➜ 188▕     expect($fourth->hasFailed())->toBeTrue()
+    189▕         ->and($fourth->isReleased())->toBeFalse()
+    190▕         ->and($this->burst->fresh()->last_failure_reason)->toBe('http_500')
+    191▕         ->and(rows($this->burst))->toHaveCount(4)
+    192▕         ->and(rows($this->burst)->last()->decision)->toBe('give_up');
 
-  1   tests/Feature/QueueBehaviourTest.php:184
+  1   tests/Feature/QueueBehaviourTest.php:188
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it treats a missing response (…   
   Failed asserting that false is true.
 
-  at tests/Feature/QueueBehaviourTest.php:196
-    192▕     fakeUpstreamTransport(timeout: true);
-    193▕ 
-    194▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
-    195▕ 
-  ➜ 196▕     expect($delivery->isReleased())->toBeTrue()
-    197▕         ->and(rows($this->burst)->sole()->failure_class)->toBe('temporary')
-    198▕         ->and($this->burst->fresh()->last_failure_reason)->toBe('no_response')
-    199▕         ->and($this->burst->fresh()->likes)->toBe(120000);
-    200▕ });
+  at tests/Feature/QueueBehaviourTest.php:200
+    196▕     fakeUpstreamTransport(timeout: true);
+    197▕ 
+    198▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
+    199▕ 
+  ➜ 200▕     expect($delivery->isReleased())->toBeTrue()
+    201▕         ->and(rows($this->burst)->sole()->failure_class)->toBe('temporary')
+    202▕         ->and($this->burst->fresh()->last_failure_reason)->toBe('no_response')
+    203▕         ->and($this->burst->fresh()->likes)->toBe(120000);
+    204▕ });
 
-  1   tests/Feature/QueueBehaviourTest.php:196
-
-  ────────────────────────────────────────────────────────────────────────────  
-   FAILED  Tests\Feature\QueueBehaviourTest > it never retries a permanent f…   
-  Failed asserting that false is true.
-
-  at tests/Feature/QueueBehaviourTest.php:238
-    234▕     $arrange($this);
-    235▕ 
-    236▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
-    237▕ 
-  ➜ 238▕     expect($delivery->hasFailed())->toBeTrue()
-    239▕         ->and($delivery->isReleased())->toBeFalse()
-    240▕         ->and(rows($this->burst)->sole()->failure_class)->toBe('permanent')
-    241▕         ->and(rows($this->burst)->sole()->decision)->toBe('give_up')
-    242▕         ->and($this->burst->fresh()->last_failure_reason)->toBe($reason)
-
-  1   tests/Feature/QueueBehaviourTest.php:238
+  1   tests/Feature/QueueBehaviourTest.php:200
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it never retries a permanent f…   
   Failed asserting that false is true.
 
-  at tests/Feature/QueueBehaviourTest.php:238
-    234▕     $arrange($this);
-    235▕ 
-    236▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
-    237▕ 
-  ➜ 238▕     expect($delivery->hasFailed())->toBeTrue()
-    239▕         ->and($delivery->isReleased())->toBeFalse()
-    240▕         ->and(rows($this->burst)->sole()->failure_class)->toBe('permanent')
-    241▕         ->and(rows($this->burst)->sole()->decision)->toBe('give_up')
-    242▕         ->and($this->burst->fresh()->last_failure_reason)->toBe($reason)
+  at tests/Feature/QueueBehaviourTest.php:242
+    238▕     $arrange($this);
+    239▕ 
+    240▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
+    241▕ 
+  ➜ 242▕     expect($delivery->hasFailed())->toBeTrue()
+    243▕         ->and($delivery->isReleased())->toBeFalse()
+    244▕         ->and(rows($this->burst)->sole()->failure_class)->toBe('permanent')
+    245▕         ->and(rows($this->burst)->sole()->decision)->toBe('give_up')
+    246▕         ->and($this->burst->fresh()->last_failure_reason)->toBe($reason)
 
-  1   tests/Feature/QueueBehaviourTest.php:238
+  1   tests/Feature/QueueBehaviourTest.php:242
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it never retries a permanent f…   
   Failed asserting that false is true.
 
-  at tests/Feature/QueueBehaviourTest.php:238
-    234▕     $arrange($this);
-    235▕ 
-    236▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
-    237▕ 
-  ➜ 238▕     expect($delivery->hasFailed())->toBeTrue()
-    239▕         ->and($delivery->isReleased())->toBeFalse()
-    240▕         ->and(rows($this->burst)->sole()->failure_class)->toBe('permanent')
-    241▕         ->and(rows($this->burst)->sole()->decision)->toBe('give_up')
-    242▕         ->and($this->burst->fresh()->last_failure_reason)->toBe($reason)
+  at tests/Feature/QueueBehaviourTest.php:242
+    238▕     $arrange($this);
+    239▕ 
+    240▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
+    241▕ 
+  ➜ 242▕     expect($delivery->hasFailed())->toBeTrue()
+    243▕         ->and($delivery->isReleased())->toBeFalse()
+    244▕         ->and(rows($this->burst)->sole()->failure_class)->toBe('permanent')
+    245▕         ->and(rows($this->burst)->sole()->decision)->toBe('give_up')
+    246▕         ->and($this->burst->fresh()->last_failure_reason)->toBe($reason)
 
-  1   tests/Feature/QueueBehaviourTest.php:238
+  1   tests/Feature/QueueBehaviourTest.php:242
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\QueueBehaviourTest > it never retries a permanent f…   
+  Failed asserting that false is true.
+
+  at tests/Feature/QueueBehaviourTest.php:242
+    238▕     $arrange($this);
+    239▕ 
+    240▕     $delivery = deliver(new RefreshProfileJob($this->burst->id));
+    241▕ 
+  ➜ 242▕     expect($delivery->hasFailed())->toBeTrue()
+    243▕         ->and($delivery->isReleased())->toBeFalse()
+    244▕         ->and(rows($this->burst)->sole()->failure_class)->toBe('permanent')
+    245▕         ->and(rows($this->burst)->sole()->decision)->toBe('give_up')
+    246▕         ->and($this->burst->fresh()->last_failure_reason)->toBe($reason)
+
+  1   tests/Feature/QueueBehaviourTest.php:242
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it sends no request for an acc…   
@@ -371,69 +379,69 @@ Command: docker compose exec app php artisan test tests/Feature/QueueBehaviourTe
    ]
   
 
-  at tests/Feature/QueueBehaviourTest.php:259
-    255▕     $before = $this->upstream->responseCounts('acct_burst');
-    256▕ 
-    257▕     $other = deliver(new RefreshProfileJob($this->burstTwo->id), 1, 'job-2');
-    258▕ 
-  ➜ 259▕     expect($this->upstream->responseCounts('acct_burst'))->toBe($before)
-    260▕         ->and($other->isReleased())->toBeTrue()
-    261▕         ->and($other->hasFailed())->toBeFalse()
-    262▕         ->and(rows($this->burstTwo)->sole()->outcome)->toBe('held')
-    263▕         ->and(rows($this->burstTwo)->sole()->held_reason)->toBe('account_cooling')
+  at tests/Feature/QueueBehaviourTest.php:263
+    259▕     $before = $this->upstream->responseCounts('acct_burst');
+    260▕ 
+    261▕     $other = deliver(new RefreshProfileJob($this->burstTwo->id), 1, 'job-2');
+    262▕ 
+  ➜ 263▕     expect($this->upstream->responseCounts('acct_burst'))->toBe($before)
+    264▕         ->and($other->isReleased())->toBeTrue()
+    265▕         ->and($other->hasFailed())->toBeFalse()
+    266▕         ->and(rows($this->burstTwo)->sole()->outcome)->toBe('held')
+    267▕         ->and(rows($this->burstTwo)->sole()->held_reason)->toBe('account_cooling')
 
-  1   tests/Feature/QueueBehaviourTest.php:259
+  1   tests/Feature/QueueBehaviourTest.php:263
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it resumes an account on its o…   
   Failed asserting that false is true.
 
-  at tests/Feature/QueueBehaviourTest.php:288
-    284▕     $held = deliver(new RefreshProfileJob($this->burstTwo->id), 1, 'job-2');
-    285▕     later(30);
-    286▕     $resumed = deliver(new RefreshProfileJob($this->burstTwo->id), 2, 'job-2');
-    287▕ 
-  ➜ 288▕     expect($held->isReleased())->toBeTrue()
-    289▕         ->and($resumed->isReleased())->toBeFalse()
-    290▕         ->and($this->burstTwo->fresh()->likes)->toBe(121000);
-    291▕ });
-    292▕
+  at tests/Feature/QueueBehaviourTest.php:292
+    288▕     $held = deliver(new RefreshProfileJob($this->burstTwo->id), 1, 'job-2');
+    289▕     later(30);
+    290▕     $resumed = deliver(new RefreshProfileJob($this->burstTwo->id), 2, 'job-2');
+    291▕ 
+  ➜ 292▕     expect($held->isReleased())->toBeTrue()
+    293▕         ->and($resumed->isReleased())->toBeFalse()
+    294▕         ->and($this->burstTwo->fresh()->likes)->toBe(121000);
+    295▕ });
+    296▕
 
-  1   tests/Feature/QueueBehaviourTest.php:288
+  1   tests/Feature/QueueBehaviourTest.php:292
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it holds a job when its accoun…   
   Failed asserting that false is true.
 
-  at tests/Feature/QueueBehaviourTest.php:305
-    301▕             $delivery = deliver(new RefreshProfileJob($this->burst->id));
-    302▕         });
-    303▕     });
-    304▕ 
-  ➜ 305▕     expect($delivery->isReleased())->toBeTrue()
-    306▕         ->and($delivery->thrown)->toBeNull()
-    307▕         ->and($this->upstream->responseCounts('acct_burst'))->toBe([])
-    308▕         ->and(rows($this->burst)->sole()->held_reason)->toBe('account_limit');
-    309▕ });
+  at tests/Feature/QueueBehaviourTest.php:309
+    305▕             $delivery = deliver(new RefreshProfileJob($this->burst->id));
+    306▕         });
+    307▕     });
+    308▕ 
+  ➜ 309▕     expect($delivery->isReleased())->toBeTrue()
+    310▕         ->and($delivery->thrown)->toBeNull()
+    311▕         ->and($this->upstream->responseCounts('acct_burst'))->toBe([])
+    312▕         ->and(rows($this->burst)->sole()->held_reason)->toBe('account_limit');
+    313▕ });
 
-  1   tests/Feature/QueueBehaviourTest.php:305
+  1   tests/Feature/QueueBehaviourTest.php:309
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it does not run a second attem…   
   Failed asserting that false is true.
 
-  at tests/Feature/QueueBehaviourTest.php:325
-    321▕     $job = new RefreshProfileJob($this->burst->id);
-    322▕ 
-    323▕     foreach (range(1, 12) as $delivery) {
-    324▕         $held = deliver($job, $delivery);
-  ➜ 325▕         expect($held->isReleased())->toBeTrue()->and($held->hasFailed())->toBeFalse();
-    326▕     }
-    327▕     $lock->release();
-    328▕     $free = deliver($job, 13);
-    329▕
+  at tests/Feature/QueueBehaviourTest.php:329
+    325▕     $job = new RefreshProfileJob($this->burst->id);
+    326▕ 
+    327▕     foreach (range(1, 12) as $delivery) {
+    328▕         $held = deliver($job, $delivery);
+  ➜ 329▕         expect($held->isReleased())->toBeTrue()->and($held->hasFailed())->toBeFalse();
+    330▕     }
+    331▕     $lock->release();
+    332▕     $free = deliver($job, 13);
+    333▕
 
-  1   tests/Feature/QueueBehaviourTest.php:325
+  1   tests/Feature/QueueBehaviourTest.php:329
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it counts an attempt left runn…   
@@ -442,69 +450,69 @@ Command: docker compose exec app php artisan test tests/Feature/QueueBehaviourTe
   +'running'
   
 
-  at tests/Feature/QueueBehaviourTest.php:348
-    344▕ 
-    345▕     $delivery = deliver(new RefreshProfileJob($this->burst->id), 2, 'job-lost');
-    346▕ 
-    347▕     $lost = rows($this->burst)->first();
-  ➜ 348▕     expect($lost->outcome)->toBe('failed')
-    349▕         ->and($lost->failure_reason)->toBe('attempt_lost')
-    350▕         ->and($lost->failure_class)->toBe('temporary')
-    351▕         ->and($delivery->isReleased())->toBeFalse()
-    352▕         ->and($this->burst->fresh()->likes)->toBe(121000);
+  at tests/Feature/QueueBehaviourTest.php:352
+    348▕ 
+    349▕     $delivery = deliver(new RefreshProfileJob($this->burst->id), 2, 'job-lost');
+    350▕ 
+    351▕     $lost = rows($this->burst)->first();
+  ➜ 352▕     expect($lost->outcome)->toBe('failed')
+    353▕         ->and($lost->failure_reason)->toBe('attempt_lost')
+    354▕         ->and($lost->failure_class)->toBe('temporary')
+    355▕         ->and($delivery->isReleased())->toBeFalse()
+    356▕         ->and($this->burst->fresh()->likes)->toBe(121000);
 
-  1   tests/Feature/QueueBehaviourTest.php:348
+  1   tests/Feature/QueueBehaviourTest.php:352
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it ends the job without a requ…   
   Failed asserting that false is true.
 
-  at tests/Feature/QueueBehaviourTest.php:366
-    362▕     $this->burst->attempts()->create(['job_uuid' => 'job-lost', 'attempt' => 4, 'handler' => 'x', 'outcome' => 'running']);
-    363▕ 
-    364▕     $delivery = deliver(new RefreshProfileJob($this->burst->id), 5, 'job-lost');
-    365▕ 
-  ➜ 366▕     expect($delivery->hasFailed())->toBeTrue()
-    367▕         ->and($this->upstream->responseCounts('acct_burst'))->toBe([])
-    368▕         ->and($this->burst->fresh()->last_failure_reason)->toBe('attempt_lost');
-    369▕ });
-    370▕
+  at tests/Feature/QueueBehaviourTest.php:370
+    366▕     $this->burst->attempts()->create(['job_uuid' => 'job-lost', 'attempt' => 4, 'handler' => 'x', 'outcome' => 'running']);
+    367▕ 
+    368▕     $delivery = deliver(new RefreshProfileJob($this->burst->id), 5, 'job-lost');
+    369▕ 
+  ➜ 370▕     expect($delivery->hasFailed())->toBeTrue()
+    371▕         ->and($this->upstream->responseCounts('acct_burst'))->toBe([])
+    372▕         ->and($this->burst->fresh()->last_failure_reason)->toBe('attempt_lost');
+    373▕ });
+    374▕
 
-  1   tests/Feature/QueueBehaviourTest.php:366
+  1   tests/Feature/QueueBehaviourTest.php:370
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it writes a running row before…   
   Failed asserting that 0 is identical to 1.
 
-  at tests/Feature/QueueBehaviourTest.php:381
-    377▕     });
-    378▕ 
-    379▕     deliver(new RefreshProfileJob($this->burst->id));
-    380▕ 
-  ➜ 381▕     expect($seen)->toBe(1)
-    382▕         ->and(rows($this->burst)->sole()->outcome)->toBe('applied')
-    383▕         ->and(rows($this->burst)->sole()->finished_at)->not->toBeNull();
-    384▕ });
-    385▕
+  at tests/Feature/QueueBehaviourTest.php:386
+    382▕     });
+    383▕ 
+    384▕     deliver(new RefreshProfileJob($this->burst->id));
+    385▕ 
+  ➜ 386▕     expect($seen)->toBe(1)
+    387▕         ->and(rows($this->burst)->sole()->outcome)->toBe('applied')
+    388▕         ->and(rows($this->burst)->sole()->finished_at)->not->toBeNull();
+    389▕ });
+    390▕
 
-  1   tests/Feature/QueueBehaviourTest.php:381
+  1   tests/Feature/QueueBehaviourTest.php:386
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it stores when the job was rea…   
   Failed asserting that null is identical to '2026-12-23 10:00:00'.
 
-  at tests/Feature/QueueBehaviourTest.php:396
-    392▕     later(30);
-    393▕     deliver($job, 2);
-    394▕ 
-    395▕     [$first, $second] = rows($this->burst)->all();
-  ➜ 396▕     expect($first->ready_at?->toDateTimeString())->toBe('2026-12-23 10:00:00')
-    397▕         ->and($first->started_at?->toDateTimeString())->toBe('2026-12-23 10:00:07')
-    398▕         ->and($second->ready_at?->equalTo($first->next_ready_at))->toBeTrue()
-    399▕         ->and($second->started_at?->toDateTimeString())->toBe('2026-12-23 10:00:37');
-    400▕ });
+  at tests/Feature/QueueBehaviourTest.php:401
+    397▕     later(30);
+    398▕     deliver($job, 2);
+    399▕ 
+    400▕     [$first, $second] = rows($this->burst)->all();
+  ➜ 401▕     expect($first->ready_at?->toDateTimeString())->toBe('2026-12-23 10:00:00')
+    402▕         ->and($first->started_at?->toDateTimeString())->toBe('2026-12-23 10:00:07')
+    403▕         ->and($second->ready_at?->equalTo($first->next_ready_at))->toBeTrue()
+    404▕         ->and($second->started_at?->toDateTimeString())->toBe('2026-12-23 10:00:37');
+    405▕ });
 
-  1   tests/Feature/QueueBehaviourTest.php:396
+  1   tests/Feature/QueueBehaviourTest.php:401
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it stores the queue delivery n…   
@@ -517,98 +525,140 @@ Command: docker compose exec app php artisan test tests/Feature/QueueBehaviourTe
    ]
   
 
-  at tests/Feature/QueueBehaviourTest.php:413
-    409▕     $lock->release();
-    410▕     deliver($job, 3);
-    411▕ 
-    412▕     expect(rows($this->burst)->pluck('attempt')->all())->toBe([1, 2, 3])
-  ➜ 413▕         ->and(rows($this->burst)->pluck('upstream_attempt')->all())->toBe([null, null, 1]);
-    414▕ });
-    415▕ 
-    416▕ /* ---------- pending time and the failed hook ---------- */
-    417▕
+  at tests/Feature/QueueBehaviourTest.php:418
+    414▕     $lock->release();
+    415▕     deliver($job, 3);
+    416▕ 
+    417▕     expect(rows($this->burst)->pluck('attempt')->all())->toBe([1, 2, 3])
+  ➜ 418▕         ->and(rows($this->burst)->pluck('upstream_attempt')->all())->toBe([null, null, 1]);
+    419▕ });
+    420▕ 
+    421▕ /* ---------- pending time and the failed hook ---------- */
+    422▕
 
-  1   tests/Feature/QueueBehaviourTest.php:413
+  1   tests/Feature/QueueBehaviourTest.php:418
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it gives every job a maximum p…   
   Failed asserting that false is true.
 
-  at tests/Feature/QueueBehaviourTest.php:422
-    418▕ it('gives every job a maximum pending time counted from its dispatch', function () {
-    419▕     $job = new RefreshProfileJob($this->burst->id);
-    420▕     later(100);
-    421▕ 
-  ➜ 422▕     expect(method_exists($job, 'retryUntil'))->toBeTrue()
-    423▕         ->and($job->retryUntil()->getTimestamp())->toBe(Carbon::parse('2026-12-23 10:00:00')->addSeconds(660)->getTimestamp());
-    424▕ });
-    425▕ 
-    426▕ it('records pending_time_exceeded when the queue fails the job for waiting too long', function () {
+  at tests/Feature/QueueBehaviourTest.php:427
+    423▕ it('gives every job a maximum pending time counted from its dispatch', function () {
+    424▕     $job = new RefreshProfileJob($this->burst->id);
+    425▕     later(100);
+    426▕ 
+  ➜ 427▕     expect(method_exists($job, 'retryUntil'))->toBeTrue()
+    428▕         ->and($job->retryUntil()->getTimestamp())->toBe(Carbon::parse('2026-12-23 10:00:00')->addSeconds(660)->getTimestamp());
+    429▕ });
+    430▕ 
+    431▕ it('records pending_time_exceeded when the queue fails the job for waiting too long', function () {
 
-  1   tests/Feature/QueueBehaviourTest.php:422
+  1   tests/Feature/QueueBehaviourTest.php:427
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it records pending_time_exceed…   
   Failed asserting that false is true.
 
-  at tests/Feature/QueueBehaviourTest.php:433
-    429▕         'failure_reason' => 'http_500', 'failure_class' => 'temporary', 'decision' => 'retry',
-    430▕     ]);
-    431▕ 
-    432▕     $job = new RefreshProfileJob($this->burst->id);
-  ➜ 433▕     expect(method_exists($job, 'failed'))->toBeTrue();
-    434▕     $job->failed(new MaxAttemptsExceededException('too long'));
-    435▕ 
-    436▕     expect($this->burst->fresh()->last_failure_reason)->toBe('pending_time_exceeded')
-    437▕         ->and(rows($this->burst)->last()->failure_reason)->toBe('pending_time_exceeded');
+  at tests/Feature/QueueBehaviourTest.php:438
+    434▕         'failure_reason' => 'http_500', 'failure_class' => 'temporary', 'decision' => 'retry',
+    435▕     ]);
+    436▕ 
+    437▕     $job = new RefreshProfileJob($this->burst->id);
+  ➜ 438▕     expect(method_exists($job, 'failed'))->toBeTrue();
+    439▕     $job->failed(new MaxAttemptsExceededException('too long'));
+    440▕ 
+    441▕     expect($this->burst->fresh()->last_failure_reason)->toBe('pending_time_exceeded')
+    442▕         ->and(rows($this->burst)->last()->failure_reason)->toBe('pending_time_exceeded');
 
-  1   tests/Feature/QueueBehaviourTest.php:433
+  1   tests/Feature/QueueBehaviourTest.php:438
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it does not record a second re…   
   Failed asserting that false is true.
 
-  at tests/Feature/QueueBehaviourTest.php:446
-    442▕     $job = new RefreshProfileJob($this->burst->id);
-    443▕     deliver($job);
-    444▕     $rowsBefore = rows($this->burst)->count();
-    445▕ 
-  ➜ 446▕     expect(method_exists($job, 'failed'))->toBeTrue();
-    447▕     $job->failed(new RuntimeException('worker said failed'));
-    448▕ 
-    449▕     expect(rows($this->burst))->toHaveCount($rowsBefore)
-    450▕         ->and($this->burst->fresh()->last_failure_reason)->toBe('account_not_found');
+  at tests/Feature/QueueBehaviourTest.php:451
+    447▕     $job = new RefreshProfileJob($this->burst->id);
+    448▕     deliver($job);
+    449▕     $rowsBefore = rows($this->burst)->count();
+    450▕ 
+  ➜ 451▕     expect(method_exists($job, 'failed'))->toBeTrue();
+    452▕     $job->failed(new RuntimeException('worker said failed'));
+    453▕ 
+    454▕     expect(rows($this->burst))->toHaveCount($rowsBefore)
+    455▕         ->and($this->burst->fresh()->last_failure_reason)->toBe('account_not_found');
 
-  1   tests/Feature/QueueBehaviourTest.php:446
+  1   tests/Feature/QueueBehaviourTest.php:451
 
   ────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\QueueBehaviourTest > it logs account, profile, job,…   
   Expecting null not to be null .
 
-  at tests/Feature/QueueBehaviourTest.php:461
-    457▕ 
-    458▕     deliver(new RefreshProfileJob($this->burst->id), 3, 'job-log');
-    459▕ 
-    460▕     $line = collect($this->logs->getRecords())->first(fn ($r) => ($r->context['decision'] ?? null) === 'release');
-  ➜ 461▕     expect($line)->not->toBeNull()
-    462▕         ->and($line->context)->toMatchArray([
-    463▕             'account' => 'acct_burst', 'profile' => 'workload_burst_01', 'job_id' => 'job-log',
-    464▕             'attempt' => 3, 'upstream_attempt' => 1, 'failure_class' => 'rate_limited',
-    465▕             'reason' => 'http_429', 'decision' => 'release', 'delay_ms' => 4000,
+  at tests/Feature/QueueBehaviourTest.php:466
+    462▕ 
+    463▕     deliver(new RefreshProfileJob($this->burst->id), 3, 'job-log');
+    464▕ 
+    465▕     $line = collect($this->logs->getRecords())->first(fn ($r) => ($r->context['decision'] ?? null) === 'release');
+  ➜ 466▕     expect($line)->not->toBeNull()
+    467▕         ->and($line->context)->toMatchArray([
+    468▕             'account' => 'acct_burst', 'profile' => 'workload_burst_01', 'job_id' => 'job-log',
+    469▕             'attempt' => 3, 'upstream_attempt' => 1, 'failure_class' => 'rate_limited',
+    470▕             'reason' => 'http_429', 'decision' => 'release', 'delay_ms' => 4000,
 
-  1   tests/Feature/QueueBehaviourTest.php:461
+  1   tests/Feature/QueueBehaviourTest.php:466
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\QueueBehaviourTest > it keeps a job…  ErrorException   
+  Undefined property: App\Jobs\RefreshProfileJob::$protection
+
+  at tests/Feature/QueueBehaviourTest.php:502
+    498▕     $this->upstream->set('acct_burst', Scenario::RateLimitedRetryAfter);
+    499▕ 
+    500▕     $delivery = deliver($job);
+    501▕ 
+  ➜ 502▕     expect($job->protection)->toBe('off')
+    503▕         ->and($job->middleware())->toBe([])
+    504▕         ->and($job->retryUntil())->toBeNull()
+    505▕         ->and($delivery->isReleased())->toBeFalse()
+    506▕         ->and($delivery->thrown)->not->toBeNull()
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\QueueBehaviourTest > it keeps a job…  ErrorException   
+  Undefined property: App\Jobs\RefreshProfileJob::$protection
+
+  at tests/Feature/QueueBehaviourTest.php:517
+    513▕     $this->upstream->set('acct_burst', Scenario::RateLimitedRetryAfter);
+    514▕ 
+    515▕     $delivery = deliver($job);
+    516▕ 
+  ➜ 517▕     expect($job->protection)->toBe('on')
+    518▕         ->and($job->middleware())->toHaveCount(3)
+    519▕         ->and($delivery->isReleased())->toBeTrue()
+    520▕         ->and(rows($this->burst)->sole()->protection)->toBe('on');
+    521▕ });
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\QueueBehaviourTest > it stores the workload run on…    
+  Failed asserting that two arrays are identical.
+   Array &0 [
+  -    0 => 'RUN-7',
+  +    0 => null,
+   ]
+  
+
+  at tests/Feature/QueueBehaviourTest.php:531
+    527▕ 
+    528▕     deliver($first, 1, 'job-a');
+    529▕     deliver($second, 1, 'job-b');
+    530▕ 
+  ➜ 531▕     expect(rows($this->burst)->pluck('run_id')->all())->toBe(['RUN-7'])
+    532▕         ->and(rows($this->burstTwo)->pluck('run_id')->all())->toBe(['RUN-7'])
+    533▕         ->and(rows($this->burstTwo)->sole()->outcome)->toBe('held');
+    534▕ });
+    535▕
+
+  1   tests/Feature/QueueBehaviourTest.php:531
 
 
-  Tests:    31 failed, 5 passed (51 assertions)
-  Duration: 7.63s
+  Tests:    34 failed, 6 passed (54 assertions)
+  Duration: 2.45s
 
-
-------------------------------------------------------------------------------------------------------------
-CORRECTION written after the green run. The test helper `respondWith()` (used by 7 of the 36 tests: the huge,
-HTTP-date and unusable Retry-After cases, the three permanent failures and the running-row test) stacked a second
-Http::fake on the scenario transport installed by beforeEach, and the FIRST fake wins, so those tests were answered
-by the default scenario (200) instead of the response they meant to send. They did fail in this red run, but for
-the wrong reason (they never saw their 429/403/200). The helper was fixed (it now swaps the HTTP factory first)
-and the tests were green with the fix; they were NOT re-run red against the old job. Those 7 tests are therefore
-covered by the other 24 red tests only indirectly (same code paths: the 429, the 403 and the invalid body are
-exercised by the scenario-based tests of the same file). Not claimed as seen failing for the right reason.

@@ -3,6 +3,19 @@
 namespace App\Jobs;
 
 use App\Models\Profile;
+use App\Models\RefreshAttempt as AttemptRecord;
+use App\Queue\AccountThrottle;
+use App\Queue\AttemptDecision;
+use App\Queue\AttemptRecorder;
+use App\Queue\FailureClass;
+use App\Queue\FailureClassifier;
+use App\Queue\HoldWhileAccountCooling;
+use App\Queue\LimitAccountConcurrency;
+use App\Queue\QueueProtection;
+use App\Queue\RetryAfter;
+use App\Queue\RetryBudgets;
+use App\Queue\RetryPolicy;
+use App\Queue\RunOneAttemptPerProfile;
 use App\Refresh\FailureReason;
 use App\Refresh\ProfileWriter;
 use App\Refresh\RefreshAttemptFailed;
@@ -12,11 +25,16 @@ use App\Refresh\ResponseHandler;
 use App\Upstream\NoUpstreamResponse;
 use App\Upstream\ProfileUpstream;
 use App\Upstream\UpstreamResponse;
+use Carbon\CarbonImmutable;
+use DateTimeInterface;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Jobs\SyncJob;
+use Illuminate\Queue\MaxAttemptsExceededException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * One refresh attempt for one profile. A COMPLETED job proves nothing about the data:
@@ -26,23 +44,71 @@ class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
-    /** Single attempt in this spec: retries and backoff are spec 4. */
-    public int $tries = 1;
+    /** 0 = no limit on deliveries (the pending-time limit `retryUntil` ends the job); 1 with protection off. */
+    public int $tries;
 
-    public bool $failOnTimeout = true;
+    /** With protection on a killed attempt is delivered again after `retry_after`; with it off it fails at once. */
+    public bool $failOnTimeout;
 
     public int $timeout;
 
-    public function __construct(public int $profileId)
+    /** 'on' or 'off': read once when the job is dispatched; the worker follows it for the whole life of this job. */
+    public string $protection;
+
+    /** When the job was dispatched: the start of its pending time and of its first wait. */
+    public CarbonImmutable $dispatchedAt;
+
+    private ?string $fallbackJobId = null;
+
+    /** @param  string|null  $runId  set by the workload command so that its report reads only its own attempts */
+    public function __construct(public int $profileId, public ?string $runId = null)
     {
         $this->timeout = config('fansapi.job_timeout');
+        $this->protection = app(QueueProtection::class)->mode();
+        $this->tries = $this->protection === 'on' ? 0 : 1;
+        $this->failOnTimeout = $this->protection !== 'on';
+        $this->dispatchedAt = CarbonImmutable::now();
     }
 
-    public function handle(ProfileUpstream $upstream, ResponseHandler $handler, ProfileWriter $writer): void
+    /**
+     * The hold middleware, in the order they run. Empty when protection is off (the mode of THIS job, fixed
+     * when it was dispatched): the job then behaves as it did before queue protection existed.
+     *
+     * @return array<int, object>
+     */
+    public function middleware(): array
     {
+        if ($this->protection !== 'on') {
+            return [];
+        }
+
+        return [new HoldWhileAccountCooling, new RunOneAttemptPerProfile, new LimitAccountConcurrency];
+    }
+
+    /** The queue's id of this job; a fresh one only when it runs without a queue (dispatchSync). */
+    public function jobId(): string
+    {
+        return $this->job?->uuid() ?? $this->fallbackJobId ??= (string) Str::uuid();
+    }
+
+    /** How many times the queue has delivered this job, this delivery included. */
+    public function delivery(): int
+    {
+        return $this->job?->attempts() ?? 1;
+    }
+
+    public function handle(
+        ProfileUpstream $upstream,
+        ResponseHandler $handler,
+        ProfileWriter $writer,
+        AttemptRecorder $recorder,
+        RetryPolicy $policy,
+        FailureClassifier $classifier,
+        RetryAfter $retryAfter,
+        AccountThrottle $throttle,
+    ): void {
         $profile = Profile::findOrFail($this->profileId);
-        $jobId = $this->job?->uuid() ?? (string) Str::uuid();
-        $attempt = $this->job?->attempts() ?? 1;
+        $jobId = $this->jobId();
 
         // withContext lives as long as the PROCESS: a worker would leak this job's context
         // into the next job unless it is cleared in `finally`.
@@ -50,10 +116,20 @@ class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
             'account' => $profile->account,
             'profile' => $profile->username,
             'job_id' => $jobId,
-            'attempt' => $attempt,
+            'attempt' => $this->delivery(),
         ]);
 
         try {
+            if ($this->protection === 'on' && $recorder->closeLostAttempts($profile, $jobId) > 0) {
+                Log::warning('an earlier attempt of this job was lost', ['reason' => FailureReason::AttemptLost]);
+
+                if ($this->temporaryBudgetSpent($policy, $recorder, $jobId)) {
+                    $recorder->giveUpOnLastAttempt($jobId);
+                    $this->giveUp($profile, $writer, FailureReason::AttemptLost);
+                }
+            }
+
+            $attempt = $recorder->begin($profile, $jobId, $this->delivery(), $handler::class, $this->protection, $this->runId, $recorder->readyAt($jobId, $this->dispatchedAt));
             $profile->forceFill(['last_attempt_at' => now()])->save();
 
             try {
@@ -61,7 +137,7 @@ class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
             } catch (NoUpstreamResponse) {
                 // A timeout is an UNKNOWN outcome, never a success.
                 Log::warning('upstream attempt finished without a response', ['outcome' => 'unknown']);
-                $this->recordAndFinish($profile, $writer, $handler, RefreshResult::failed(FailureReason::NoResponse), null, $jobId, $attempt);
+                $this->finishAttempt($profile, $attempt, RefreshResult::failed(FailureReason::NoResponse), null, $handler, $writer, $recorder, $policy, $classifier, $retryAfter, $throttle);
 
                 return;
             }
@@ -74,40 +150,154 @@ class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
                 'body_bytes' => strlen($response->body), // size only: bodies are never logged
             ]);
 
-            $this->recordAndFinish($profile, $writer, $handler, $handler->handle($profile, $response), $response, $jobId, $attempt);
+            $this->finishAttempt($profile, $attempt, $handler->handle($profile, $response), $response, $handler, $writer, $recorder, $policy, $classifier, $retryAfter, $throttle);
         } finally {
             Log::withoutContext();
         }
     }
 
     /**
-     * Records the attempt row and the log line. A failed result also writes the failure fields and ends
-     * the job as failed; every other result lets the job complete (a discarded older revision is neither
-     * a success nor a failure). Only fixed codes and revisions are logged, never body content.
+     * Closes the attempt row and acts on the result. A success completes the job. A failure is classified and the
+     * retry policy decides: put the job back (retry or release; a rate limit also cools the account) or give up
+     * (write the failure fields, fail the job, throw). Only fixed codes and revisions are logged, never body content.
      */
-    private function recordAndFinish(Profile $profile, ProfileWriter $writer, ResponseHandler $handler, RefreshResult $result, ?UpstreamResponse $response, string $jobId, int $attempt): void
+    private function finishAttempt(Profile $profile, AttemptRecord $attempt, RefreshResult $result, ?UpstreamResponse $response, ResponseHandler $handler, ProfileWriter $writer, AttemptRecorder $recorder, RetryPolicy $policy, FailureClassifier $classifier, RetryAfter $retryAfter, AccountThrottle $throttle): void
     {
-        $profile->attempts()->create($this->attemptRow($jobId, $attempt, $handler, $result, $response));
-
+        $values = [
+            'outcome' => $result->outcome->value,
+            'failure_reason' => $result->reason,
+            'incoming_revision' => $result->incomingRevision,
+            'stored_revision' => $result->storedRevision,
+            'http_status' => $response?->status,
+            'rate_limit_limit' => $response ? $this->intHeader($response, 'x-rate-limit-limit-minute') : null,
+            'rate_limit_remaining' => $response ? $this->intHeader($response, 'x-rate-limit-remaining-minute') : null,
+        ];
         $context = [
             'outcome' => $result->outcome->value,
             'handler' => $handler::class,
             'reason' => $result->reason,
             'incoming_revision' => $result->incomingRevision,
             'stored_revision' => $result->storedRevision,
+            'upstream_attempt' => $attempt->upstream_attempt,
         ];
 
-        if ($result->isFailure()) {
-            $writer->recordFailure($profile, $result->reason);
-            Log::warning('refresh failed', $context);
+        if (! $result->isFailure()) {
+            $recorder->finish($attempt, $values + ['decision' => AttemptDecision::Complete->value]);
 
+            match ($result->outcome) {
+                RefreshOutcome::DiscardedOlder => Log::warning('refresh discarded an older revision', $context),
+                default => Log::info('refresh recorded', $context),
+            };
+
+            return;
+        }
+
+        $class = $classifier->classify($result->reason);
+        $decision = $policy->decide(
+            $class,
+            $result->reason,
+            $response === null ? null : $retryAfter->seconds($response->header('Retry-After')),
+            $recorder->temporaryFailures($this->jobId()) + ($class === FailureClass::Temporary ? 1 : 0),
+            $recorder->rateLimitReleases($this->jobId()),
+            $this->protection === 'on',
+        );
+        $reason = $decision->reason ?? $result->reason;
+        $failure = $values + [
+            'failure_class' => $class->value,
+            'decision' => $decision->decision->value,
+            'delay_ms' => $decision->delaySeconds * 1000,
+        ];
+        $failure['failure_reason'] = $reason;
+        $context += ['failure_class' => $class->value, 'decision' => $decision->decision->value, 'delay_ms' => $decision->delaySeconds * 1000];
+        $context['reason'] = $reason;
+
+        $recorder->finish($attempt, $failure);
+        $writer->recordFailure($profile, $reason);
+
+        if ($decision->decision === AttemptDecision::GiveUp) {
+            Log::warning('refresh failed', $context);
+            $this->giveUp($profile, $writer, $reason, record: false);
+        }
+
+        if ($class === FailureClass::RateLimited) {
+            $throttle->startCooling($profile->account, $decision->delaySeconds);
+        }
+
+        Log::warning('attempt put back', $context);
+
+        if ($this->job === null || $this->job instanceof SyncJob) {
+            // Without a real queue (dispatchSync, the sync driver) a released job is never delivered again:
+            // surface the failure instead of dropping the job silently.
             throw new RefreshAttemptFailed($result->reason);
         }
 
-        match ($result->outcome) {
-            RefreshOutcome::DiscardedOlder => Log::warning('refresh discarded an older revision', $context),
-            default => Log::info('refresh recorded', $context),
-        };
+        $this->release($decision->delaySeconds);
+    }
+
+    /** True when the temporary failures already recorded for this job use up the temporary budget. */
+    private function temporaryBudgetSpent(RetryPolicy $policy, AttemptRecorder $recorder, string $jobId): bool
+    {
+        return $policy->decide(FailureClass::Temporary, FailureReason::AttemptLost, null, $recorder->temporaryFailures($jobId), 0, true)
+            ->decision === AttemptDecision::GiveUp;
+    }
+
+    /**
+     * The end of a job that cannot be saved: write the failure fields, tell the queue the job failed (a job with a
+     * pending-time limit would otherwise be released again by the worker) and throw.
+     *
+     * @return never
+     */
+    private function giveUp(Profile $profile, ProfileWriter $writer, string $reason, bool $record = true): void
+    {
+        if ($record) {
+            $writer->recordFailure($profile, $reason);
+        }
+
+        $failure = new RefreshAttemptFailed($reason);
+        $this->fail($failure);
+
+        throw $failure;
+    }
+
+    /**
+     * The queue calls this after the job has failed for good. Most failures were already recorded by the job
+     * itself (the last row says give_up); what remains is the queue ending a job that the job did not end:
+     * its pending time ran out, or its last attempt was killed and never came back.
+     */
+    public function failed(Throwable $exception): void
+    {
+        $profile = Profile::find($this->profileId);
+        $last = $profile?->attempts()->latest('id')->first();
+
+        if ($profile === null || $last?->decision === AttemptDecision::GiveUp->value || ! $exception instanceof MaxAttemptsExceededException) {
+            return;
+        }
+
+        $reason = $last?->outcome === RefreshOutcome::Running->value ? FailureReason::AttemptLost : FailureReason::PendingTimeExceeded;
+
+        if ($last?->outcome === RefreshOutcome::Running->value) {
+            $last->forceFill([
+                'outcome' => RefreshOutcome::Failed->value, 'failure_reason' => $reason, 'failure_class' => FailureClass::Temporary->value,
+                'decision' => AttemptDecision::GiveUp->value, 'finished_at' => now(),
+            ])->save();
+        } else {
+            $profile->attempts()->create([
+                'job_uuid' => $last?->job_uuid ?? $this->jobId(), 'attempt' => ($last?->attempt ?? 0) + 1, 'handler' => $last?->handler ?? 'unknown',
+                'outcome' => RefreshOutcome::Failed->value, 'failure_reason' => $reason, 'decision' => AttemptDecision::GiveUp->value,
+                'protection' => $this->protection, 'run_id' => $this->runId, 'finished_at' => now(),
+            ]);
+        }
+
+        app(ProfileWriter::class)->recordFailure($profile, $reason);
+        Log::warning('refresh failed', ['account' => $profile->account, 'profile' => $profile->username, 'reason' => $reason, 'decision' => AttemptDecision::GiveUp->value]);
+    }
+
+    /** The latest moment this job may still be pending; with protection off the queue's try limit applies instead. */
+    public function retryUntil(): ?DateTimeInterface
+    {
+        return $this->protection === 'on'
+            ? $this->dispatchedAt->addSeconds(app(RetryBudgets::class)->maxPendingSeconds())
+            : null;
     }
 
     /** One queued or running refresh per profile. */
@@ -123,7 +313,7 @@ class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
      */
     public function uniqueFor(): int
     {
-        return (int) config('fansapi.unique_lock_seconds');
+        return app(RetryBudgets::class)->uniqueSeconds();
     }
 
     private function intHeader(UpstreamResponse $response, string $name): ?int
@@ -131,22 +321,5 @@ class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
         $value = $response->header($name);
 
         return $value === null ? null : (int) $value;
-    }
-
-    /** @return array<string, mixed> */
-    private function attemptRow(string $jobId, int $attempt, ResponseHandler $handler, RefreshResult $result, ?UpstreamResponse $response): array
-    {
-        return [
-            'job_uuid' => $jobId,
-            'attempt' => $attempt,
-            'handler' => $handler::class,
-            'outcome' => $result->outcome->value,
-            'failure_reason' => $result->reason,
-            'incoming_revision' => $result->incomingRevision,
-            'stored_revision' => $result->storedRevision,
-            'http_status' => $response?->status,
-            'rate_limit_limit' => $response ? $this->intHeader($response, 'x-rate-limit-limit-minute') : null,
-            'rate_limit_remaining' => $response ? $this->intHeader($response, 'x-rate-limit-remaining-minute') : null,
-        ];
     }
 }

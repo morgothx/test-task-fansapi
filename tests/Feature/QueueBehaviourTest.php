@@ -537,4 +537,4 @@ it('raises the failure when a job that cannot be put back runs without a queue',
     $this->upstream->set('acct_burst', Scenario::RateLimitedRetryAfter);
 
     expect(fn () => RefreshProfileJob::dispatchSync($this->burst->id))->toThrow(RefreshAttemptFailed::class, 'http_429');
-});
+})->group('guard');
