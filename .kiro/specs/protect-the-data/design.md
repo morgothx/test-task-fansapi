@@ -69,7 +69,7 @@ graph LR
 | Schedule | `routes/console.php`, `everyMinute`, `withoutOverlapping(5)`, `onOneServer` | Due check | `scheduler` container runs `schedule:work`; the overlap lock is 5 minutes, because the default lasts 24h and a crash mid-run would block the check for a day |
 | Tests | Pest, `Queue::fake`, time travel | Rules | Failing-first via `TEST_HANDLER` |
 
-Defaults in `config/fansapi.php`: `max_response_bytes` 262144, `unique_lock_seconds` 600 (> `job_timeout` 30 plus expected wait), `schedule.hot_threshold` 100000, `hot_hours` 24, `cold_hours` 72, text caps `name` 100 and `about` 500 characters.
+Defaults in `config/fansapi.php`: `max_response_bytes` 262144, `unique_lock_seconds` 600 (> `job_timeout` 30 plus expected wait; superseded by spec `keep-the-queue-moving`, where the lifetime is derived from the retry budgets: 720 s), `schedule.hot_threshold` 100000, `hot_hours` 24, `cold_hours` 72, text caps `name` 100 and `about` 500 characters.
 
 ## File Structure Plan
 
@@ -166,7 +166,7 @@ Order independence (4.4): the newer revision always lands, and a later older one
 | 6.5 | `FailureReason` fixed codes, no response text |
 | 6.6 | `RefreshOutcome` stored in `refresh_attempts.outcome` |
 | 7.1, 7.2 | `TrackProfile` with `insertOrIgnore`; `profiles:track` reports created or existing |
-| 7.3, 7.4 | `ShouldBeUnique`, `uniqueId` = profile id, `uniqueFor()` = `unique_lock_seconds` (600) |
+| 7.3, 7.4 | `ShouldBeUnique`, `uniqueId` = profile id, `uniqueFor()` = `unique_lock_seconds` (600; later derived by spec `keep-the-queue-moving`, 720 s) |
 | 7.5, 7.6 | replay tests: handle twice gives equal likes, revision, details; second is `Confirmed` |
 | 8.1, 8.2, 8.3, 8.6, 8.7 | `DueProfiles` query on `last_attempt_at` with `> 100000` (hot, 24h) else (72h); null attempt is due |
 | 8.4, 8.5 | `profiles:dispatch-due` scheduled every minute (`withoutOverlapping(5)`), iterated with `chunkById` so memory stays flat; dispatch dropped by the unique lock when pending |

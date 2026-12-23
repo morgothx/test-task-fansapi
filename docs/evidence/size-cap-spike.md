@@ -26,3 +26,15 @@ Result: big and bigcl end as truncated without keeping any body (the transfer is
 write, 0.0 s), slowhead and stall both end as NoUpstreamResponse at 5.0 s (cURL's total timeout covers the body).
 peak_mem_delta is coarse (memory_get_peak_usage(true) moves in 2 MB steps); the evidence of "not held in
 memory" is the aborted transfer, not that number.
+
+## Attempt 3: dripping body (added during spec 4 review)  -  2026-12-23T03:53:56Z
+
+Concern raised in review: with `stream => true` Guzzle uses its StreamHandler, where `timeout` is a per-read timeout, so a body dripped one byte every 4 s would never reach 5 s. That plan was already rejected above (attempt 1). This run checks the KEPT mechanism (cURL handler + capped sink).
+
+Throwaway server: headers at once, then 1 byte every 4 s for 40 s (each gap is under the 5 s HTTP timeout).
+
+```
+drip      NoUpstreamResponse (Illuminate\Http\Client\ConnectionException) after 5.1s (http_timeout=5s)
+```
+
+Result: aborted as no response at 5.1 s. cURL's `CURLOPT_TIMEOUT_MS` is a TOTAL deadline for the whole transfer, so the "HTTP 5 s" value in the timeout order is a real upper bound for an attempt, whatever the upstream does with the body.
