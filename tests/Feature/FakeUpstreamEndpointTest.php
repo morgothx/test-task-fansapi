@@ -2,8 +2,12 @@
 
 use App\FakeUpstream\Scenario;
 use App\FakeUpstream\ScenarioStore;
+use App\Jobs\RefreshProfileJob;
+use App\Models\Profile;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 
-uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(fn () => app(ScenarioStore::class)->reset());
 
@@ -54,11 +58,11 @@ it('never references a real upstream host in application code', function () {
 });
 
 it('queues a refresh and sets the scenario with profiles:refresh', function () {
-    \Illuminate\Support\Facades\Queue::fake();
-    \App\Models\Profile::factory()->create(['username' => 'madison420ivy', 'account' => 'acct_demo']);
+    Queue::fake();
+    Profile::factory()->create(['username' => 'madison420ivy', 'account' => 'acct_demo']);
 
     $this->artisan('profiles:refresh madison420ivy --scenario=rate_limited')->assertSuccessful();
 
-    \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\RefreshProfileJob::class);
+    Queue::assertPushed(RefreshProfileJob::class);
     expect(app(ScenarioStore::class)->get('acct_demo'))->toBe(Scenario::RateLimited);
 });
