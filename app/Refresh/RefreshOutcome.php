@@ -11,4 +11,10 @@ enum RefreshOutcome: string
     case Confirmed = 'confirmed';
     case DiscardedOlder = 'discarded_older';
     case Failed = 'failed';
+
+    /** Queue protection: an attempt that has started and not finished. A row still in this state when the job comes back is a lost attempt. */
+    case Running = 'running';
+
+    /** Queue protection: the job was put back without calling the upstream (account cooling, account limit, profile busy). */
+    case Held = 'held';
 }

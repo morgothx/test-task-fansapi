@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Queue\Randomness;
+use App\Queue\SystemRandomness;
 use App\Refresh\BrokenResponseHandler;
 use App\Refresh\ResponseHandler;
 use App\Refresh\SafeResponseHandler;
@@ -14,6 +16,9 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // Delays draw their jitter from here; tests replace it with a fixed value.
+        $this->app->bind(Randomness::class, SystemRandomness::class);
+
         // The single seam to the outside world: a real client would replace this binding.
         $this->app->bind(ProfileUpstream::class, HttpProfileUpstream::class);
 

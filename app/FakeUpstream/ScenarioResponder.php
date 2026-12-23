@@ -19,6 +19,17 @@ class ScenarioResponder
             'x-rate-limit-remaining-minute' => (string) $remaining,
         ];
 
+        $response = $this->scenarioResponse($account, $username, $headers);
+        $this->store->recordResponse($account, $response->status);
+
+        return $response;
+    }
+
+    /** @param array<string, string> $headers */
+    private function scenarioResponse(string $account, string $username, array $headers): FakeResponse
+    {
+        $username = $this->fixtureUser($username);
+
         if (! is_dir(resource_path("upstream-fixtures/{$username}"))) {
             // FansAPI: a 404 without `code` means the resource does not exist (the account resolved fine).
             return $this->json(404, $headers, ['error' => 'Not Found']);
@@ -27,7 +38,8 @@ class ScenarioResponder
         return match ($this->store->get($account)) {
             Scenario::OldFormat => $this->fixture($headers, $username, 'old_format'),
             Scenario::NewFormat => $this->fixture($headers, $username, 'new_format'),
-            Scenario::RateLimited => $this->json(429, ['x-rate-limit-remaining-minute' => '0'] + $headers, ['error' => 'Too Many Requests']),
+            Scenario::RateLimited => $this->throttled($headers),
+            Scenario::RateLimitedRetryAfter => $this->throttled($headers, (string) config('fansapi.fake_upstream.retry_after_seconds')),
             Scenario::ServerError => new FakeResponse(500, $headers, ''),
             Scenario::AccountNotFound => $this->json(404, $headers, ['error' => 'Not Found', 'code' => 'account_not_found']),
             Scenario::Slow => $this->slow($headers, $username),
@@ -37,6 +49,25 @@ class ScenarioResponder
                 $this->store->nextStep($account, $username) === 1 ? 'old_format_rev11' : 'old_format',
             ),
         };
+    }
+
+    /** @param array<string, string> $headers */
+    private function throttled(array $headers, ?string $retryAfter = null): FakeResponse
+    {
+        $delay = config('fansapi.fake_upstream.throttle_delay_ms');
+        if ($delay > 0) {
+            usleep($delay * 1000);
+        }
+
+        $extra = ['x-rate-limit-remaining-minute' => '0'] + ($retryAfter === null ? [] : ['Retry-After' => $retryAfter]);
+
+        return $this->json(429, $extra + $headers, ['error' => 'Too Many Requests']);
+    }
+
+    /** Workload profiles (`workload_*`) are served the baseline profile's fixtures: the data is the same, the names differ. */
+    private function fixtureUser(string $username): string
+    {
+        return str_starts_with($username, 'workload_') ? 'madison420ivy' : $username;
     }
 
     private function slow(array $headers, string $username): FakeResponse

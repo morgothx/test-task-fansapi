@@ -16,6 +16,8 @@ class ScenarioStore
 
     private const RATE = 'fake-upstream:rate';
 
+    private const RESPONSES = 'fake-upstream:responses';
+
     public function set(string $account, Scenario $scenario): void
     {
         Redis::hset(self::SCENARIOS, $account, $scenario->value);
@@ -44,8 +46,33 @@ class ScenarioStore
         return $count;
     }
 
+    /** Count one response sent to this account, by status. Used to reconcile the workload report with the upstream. */
+    public function recordResponse(string $account, int $status): void
+    {
+        Redis::hincrby(self::RESPONSES, $account.'|'.$status, 1);
+    }
+
+    /**
+     * Responses sent to this account since the last reset.
+     *
+     * @return array<int, int> status => count
+     */
+    public function responseCounts(string $account): array
+    {
+        $counts = [];
+        foreach ((array) Redis::hgetall(self::RESPONSES) as $field => $count) {
+            [$name, $status] = explode('|', (string) $field, 2);
+            if ($name === $account) {
+                $counts[(int) $status] = (int) $count;
+            }
+        }
+        ksort($counts);
+
+        return $counts;
+    }
+
     public function reset(): void
     {
-        Redis::del(self::SCENARIOS, self::SEQUENCE, self::RATE);
+        Redis::del(self::SCENARIOS, self::SEQUENCE, self::RATE, self::RESPONSES);
     }
 }

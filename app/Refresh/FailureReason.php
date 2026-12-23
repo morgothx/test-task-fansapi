@@ -24,6 +24,15 @@ final class FailureReason
 
     public const InvalidRevision = 'invalid:revision';
 
+    /** The worker stopped or lost the attempt (timeout kill, crash): the outcome is unknown, never a success. */
+    public const AttemptLost = 'attempt_lost';
+
+    /** The job was pending for longer than the budgets allow. */
+    public const PendingTimeExceeded = 'pending_time_exceeded';
+
+    /** The upstream kept answering 429 until the rate-limit release budget was spent. */
+    public const RateLimitExhausted = 'rate_limit_exhausted';
+
     public static function http(int $status): string
     {
         return 'http_'.$status;
