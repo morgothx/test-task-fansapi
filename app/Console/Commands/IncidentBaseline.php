@@ -25,6 +25,9 @@ class IncidentBaseline extends Command
                 'revision' => 10,
                 'last_attempt_at' => now(),
                 'last_success_at' => now(),
+                'last_failure_at' => null,
+                'last_failure_reason' => null,
+                'details' => null,
             ],
         );
         $profile->attempts()->delete();

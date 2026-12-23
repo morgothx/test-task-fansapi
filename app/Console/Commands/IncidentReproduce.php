@@ -44,13 +44,15 @@ class IncidentReproduce extends Command
 
             $runs = $scenario === Scenario::OlderRevision ? 2 : 1;
             $statuses = [];
+            $outcomes = [];
             $httpStatuses = [];
             $likes = [$before['likes']];
             $revisions = [$before['revision']];
             for ($i = 1; $i <= $runs; $i++) {
                 $this->line("  {$scenario->value}: refresh {$i}/{$runs} ...");
-                [$status, $http] = $this->runOnce($bus, $profile);
+                [$status, $http, $outcome] = $this->runOnce($bus, $profile);
                 $statuses[] = $status;
+                $outcomes[] = $outcome;
                 $httpStatuses[] = $http ?? 'none';
                 $profile->refresh();
                 $likes[] = $profile->likes;
@@ -65,6 +67,8 @@ class IncidentReproduce extends Command
                 'revision' => implode(' -> ', $revisions),
                 'success_time' => $after->last_success_at?->gt($before['last_success_at']) ? 'advanced' : 'unchanged',
                 'job' => implode(' then ', $statuses),
+                'outcome' => implode(' then ', $outcomes),
+                'failure' => $after->last_failure_reason ?? '-',
             ];
         }
 
@@ -88,7 +92,7 @@ class IncidentReproduce extends Command
         return $mismatch ? self::FAILURE : self::SUCCESS;
     }
 
-    /** @return array{0: string, 1: int|null} [job status, http status of the attempt] */
+    /** @return array{0: string, 1: int|null, 2: string} [job status, http status of the attempt, attempt outcome] */
     private function runOnce(Dispatcher $bus, Profile $profile): array
     {
         $jobId = (string) $bus->dispatch(new RefreshProfileJob($profile->id));
@@ -98,18 +102,19 @@ class IncidentReproduce extends Command
             $failed = DB::table('failed_jobs')->where('uuid', $jobId)->exists();
             $attempt = RefreshAttempt::where('job_uuid', $jobId)->first();
 
-            // Terminal: the job failed, or it finished with a recorded success.
-            if ($failed || $attempt?->outcome === 'marked_success') {
+            // Terminal: the job failed (its failure fields are written before it fails), or it finished
+            // with a recorded attempt that is not a failure. A failed attempt row alone is not final yet.
+            if ($failed || ($attempt && $attempt->outcome !== 'failed')) {
                 if ($attempt) {
                     $this->handlersSeen[$attempt->handler] = true;
                 }
 
-                return [$failed ? 'failed' : 'completed', $attempt?->http_status];
+                return [$failed ? 'failed' : 'completed', $attempt?->http_status, $attempt?->outcome ?? 'none'];
             }
             usleep(250_000);
         }
 
-        return ['timed out waiting', null];
+        return ['timed out waiting', null, 'none'];
     }
 
     /** @param list<string> $seen */
@@ -118,7 +123,8 @@ class IncidentReproduce extends Command
         $commit = trim(Process::path(base_path())->run(['git', '-c', 'safe.directory=*', 'rev-parse', '--short', 'HEAD'])->output()) ?: 'unknown';
         $dirty = trim(Process::path(base_path())->run(['git', '-c', 'safe.directory=*', 'status', '--porcelain'])->output()) !== '';
 
-        $out = "# Incident reproduction (broken handler)\n\n";
+        $label = str_contains($configured, 'Broken') ? 'broken handler' : 'correct handler';
+        $out = "# Incident reproduction ({$label})\n\n";
         $out .= '- Generated (UTC): '.now()->utc()->format('Y-m-d H:i:s')."\n";
         $out .= '- Handler seen in the worker attempt rows: '.implode(', ', array_map(fn ($h) => "`{$h}`", $seen) ?: ['none'])."\n";
         $out .= "- Handler configured for the command: `{$configured}`".($mismatch ? ' **(MISMATCH: worker config is stale)**' : '')."\n";
@@ -126,9 +132,9 @@ class IncidentReproduce extends Command
         $out .= sprintf("- Timeouts: HTTP %ss < slow delay %ss < job %ss\n", config('fansapi.upstream.http_timeout'), config('fansapi.fake_upstream.slow_delay'), config('fansapi.job_timeout'));
         $out .= "- Path: Redis queue -> Horizon worker -> real HTTP to /fake-upstream -> handler -> PostgreSQL\n";
         $out .= "- Every scenario starts from the last valid data: 120000 likes, revision 10.\n\n";
-        $out .= "| Scenario | Upstream response | Likes | Revision | Last success time | Job |\n|---|---|---|---|---|---|\n";
+        $out .= "| Scenario | Upstream response | Likes | Revision | Last success time | Job | Attempt outcome | Last failure |\n|---|---|---|---|---|---|---|---|\n";
         foreach ($this->rows as $r) {
-            $out .= "| {$r['scenario']} | {$r['response']} | {$r['likes']} | {$r['revision']} | {$r['success_time']} | {$r['job']} |\n";
+            $out .= "| {$r['scenario']} | {$r['response']} | {$r['likes']} | {$r['revision']} | {$r['success_time']} | {$r['job']} | {$r['outcome']} | {$r['failure']} |\n";
         }
 
         return $out."\nA job reported `completed` is not proof that the data is right: see every row where the job completed but likes became 0.\n";
