@@ -1,0 +1,14 @@
+   FAILED  Tests\Feature\ProfileTest > it rejects a second profile with the…    
+  Exception [Illuminate\Database\UniqueConstraintViolationException] not thrown.
+
+  at tests/Feature/ProfileTest.php:13
+      9▕ it('rejects a second profile with the same username and keeps exactly one', function () {
+     10▕     Profile::factory()->create(['username' => 'madison420ivy', 'account' => 'acct_a']);
+     11▕ 
+     12▕     expect(fn () => Profile::factory()->create(['username' => 'madison420ivy', 'account' => 'acct_b']))
+  ➜  13▕         ->toThrow(UniqueConstraintViolationException::class);
+     14▕ 
+     15▕     expect(Profile::where('username', 'madison420ivy')->count())->toBe(1);
+     16▕ });
+     17▕
+
