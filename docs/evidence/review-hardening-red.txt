@@ -1,0 +1,370 @@
+
+   FAIL  Tests\Feature\UnexpectedErrorTest
+  ⨯ it drops the job quietly when its profile no longer exists           1.86s  
+  ⨯ it closes the running attempt as unexpected_error and lets the exce… 0.20s  
+  ⨯ it does not log the exception message of an unexpected error         0.18s  
+  ⨯ it gives up after three unexpected exceptions, not after the pendin… 0.09s  
+  ⨯ it waits between the tries of an unexpected error, with a spread     0.11s  
+  ⨯ it ends a job that failed on an unexpected error with that reason,…  0.12s  
+  ⨯ it records unexpected_error even when no attempt row exists yet      0.13s  
+  ✓ it leaves the sync-driver failure of an already recorded attempt al… 0.13s  
+  ⨯ it does not report a deliberate give-up as an application exception  0.11s  
+
+   FAIL  Tests\Feature\DemoToolsGuardTest
+  ⨯ it refuses to run, says why and touches nothing with dataset "incid… 0.11s  
+  ⨯ it refuses to run, says why and touches nothing with dataset "incid… 0.07s  
+  ⨯ it refuses to run, says why and touches nothing with dataset "incid… 0.23s  
+  ⨯ it refuses to run, says why and touches nothing with dataset "workl… 0.27s  
+  ⨯ it refuses to run, says why and touches nothing with dataset "upstr… 0.03s  
+  ⨯ it refuses to run, says why and touches nothing with dataset "upstr… 0.04s  
+  ⨯ it does not clear the simulator state when it is switched off        0.07s  
+  ✓ it still runs when the simulator is switched on                      0.11s  
+
+   FAIL  Tests\Feature\ReviewHardeningTest
+  ⨯ it refuses to lazy-load a relation outside production                0.21s  
+  ⨯ it ignores mass-assigned keys that are not data fields               0.09s  
+  ⨯ it ignores mass-assigned keys of an attempt that are not its own co… 0.06s  
+  ⨯ it indexes the attempts by profile                                   0.09s  
+
+   FAIL  Tests\Feature\EntrypointOptimizeTest
+  ⨯ it caches configuration, routes and events when it starts in produc… 0.05s  
+  ✓ it does not cache anything when it starts in local                   0.04s  
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\UnexpectedErrorTest > it drops the job quietly when…   
+  Failed asserting that an instance of class Illuminate\Database\Eloquent\ModelNotFoundException is null.
+
+  at tests/Feature/UnexpectedErrorTest.php:48
+     44▕     $this->profile->delete();
+     45▕ 
+     46▕     $delivery = deliver($job);
+     47▕ 
+  ➜  48▕     expect($delivery->thrown)->toBeNull()
+     49▕         ->and($delivery->isDeleted())->toBeTrue()
+     50▕         ->and($delivery->isReleased())->toBeFalse();
+     51▕     expect(collect($this->logs->getRecords())->contains(fn ($r) => str_contains($r->message, 'no longer exists')))->toBeTrue();
+     52▕ });
+
+  1   tests/Feature/UnexpectedErrorTest.php:48
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\UnexpectedErrorTest > it closes the running attempt…   
+  Failed asserting that two strings are identical.
+  -'failed'
+  +'running'
+  
+
+  at tests/Feature/UnexpectedErrorTest.php:61
+     57▕     $delivery = deliver(new RefreshProfileJob($this->profile->id));
+     58▕ 
+     59▕     $row = $this->profile->attempts()->sole();
+     60▕     expect($delivery->thrown)->toBeInstanceOf(RuntimeException::class)
+  ➜  61▕         ->and($row->outcome)->toBe('failed')
+     62▕         ->and($row->failure_reason)->toBe('unexpected_error')
+     63▕         ->and($row->decision)->toBe('retry')
+     64▕         ->and($row->finished_at)->not->toBeNull()
+     65▕         ->and($this->profile->attempts()->where('outcome', 'running')->count())->toBe(0)
+
+  1   tests/Feature/UnexpectedErrorTest.php:61
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\UnexpectedErrorTest > it does not log the exception…   
+  Expecting null not to be null .
+
+  at tests/Feature/UnexpectedErrorTest.php:75
+     71▕ 
+     72▕     deliver(new RefreshProfileJob($this->profile->id));
+     73▕ 
+     74▕     $line = collect($this->logs->getRecords())->first(fn ($r) => str_contains($r->message, 'unexpected error'));
+  ➜  75▕     expect($line)->not->toBeNull()
+     76▕         ->and($line->context['exception'])->toBe(RuntimeException::class)
+     77▕         ->and(json_encode($line->context))->not->toContain('database exploded');
+     78▕ });
+     79▕
+
+  1   tests/Feature/UnexpectedErrorTest.php:75
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\UnexpectedErrorTest > it gives up a…  ErrorException   
+  Undefined property: App\Jobs\RefreshProfileJob::$maxExceptions
+
+  at tests/Feature/UnexpectedErrorTest.php:81
+     77▕         ->and(json_encode($line->context))->not->toContain('database exploded');
+     78▕ });
+     79▕ 
+     80▕ it('gives up after three unexpected exceptions, not after the pending time', function () {
+  ➜  81▕     expect((new RefreshProfileJob($this->profile->id))->maxExceptions)->toBe(3);
+     82▕ });
+     83▕ 
+     84▕ it('waits between the tries of an unexpected error, with a spread', function () {
+     85▕     $job = new RefreshProfileJob($this->profile->id);
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\UnexpectedErrorTest > it waits between the t…  Error   
+  Call to undefined method App\Jobs\RefreshProfileJob::backoff()
+
+  at tests/Feature/UnexpectedErrorTest.php:87
+     83▕ 
+     84▕ it('waits between the tries of an unexpected error, with a spread', function () {
+     85▕     $job = new RefreshProfileJob($this->profile->id);
+     86▕ 
+  ➜  87▕     expect($job->backoff())->toBe([5, 15, 30]);
+     88▕ 
+     89▕     fixRandomness(1.0);
+     90▕ 
+     91▕     expect($job->backoff())->toBe([6, 18, 36]);
+
+  1   tests/Feature/UnexpectedErrorTest.php:87
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\UnexpectedErrorTest > it ends a job that failed on…    
+  Failed asserting that null is identical to 'unexpected_error'.
+
+  at tests/Feature/UnexpectedErrorTest.php:102
+     98▕ 
+     99▕     $job->failed(new RuntimeException('database exploded'));
+    100▕ 
+    101▕     $row = $this->profile->attempts()->sole();
+  ➜ 102▕     expect($row->failure_reason)->toBe('unexpected_error')
+    103▕         ->and($row->decision)->toBe('give_up')
+    104▕         ->and($this->profile->fresh()->last_failure_reason)->toBe('unexpected_error')
+    105▕         ->and($this->profile->fresh()->likes)->toBe(120000);
+    106▕ });
+
+  1   tests/Feature/UnexpectedErrorTest.php:102
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\UnexpectedErrorTest > it re…  ModelNotFoundException   
+  No query results for model [App\Models\RefreshAttempt].
+
+  at vendor/laravel/framework/src/Illuminate/Database/Eloquent/Relations/Relation.php:272
+    268▕ 
+    269▕         $count = $result->count();
+    270▕ 
+    271▕         if ($count === 0) {
+  ➜ 272▕             throw (new ModelNotFoundException)->setModel($this->related::class);
+    273▕         }
+    274▕ 
+    275▕         if ($count > 1) {
+    276▕             throw new MultipleRecordsFoundException($count);
+
+      +1 vendor frames
+  2   tests/Feature/UnexpectedErrorTest.php:113
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\UnexpectedErrorTest > it does not report a delibera…   
+  Failed asserting that true is false.
+
+  at tests/Feature/UnexpectedErrorTest.php:131
+    127▕         ->and($this->profile->fresh()->last_failure_reason)->toBeNull();
+    128▕ });
+    129▕ 
+    130▕ it('does not report a deliberate give-up as an application exception', function () {
+  ➜ 131▕     expect(app(Illuminate\Contracts\Debug\ExceptionHandler::class)->shouldReport(new RefreshAttemptFailed('http_500')))->toBeFalse()
+    132▕         ->and(app(Illuminate\Contracts\Debug\ExceptionHandler::class)->shouldReport(new RuntimeException('bug')))->toBeTrue();
+    133▕ });
+    134▕
+
+  1   tests/Feature/UnexpectedErrorTest.php:131
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DemoToolsGuardTest > it refuses to run, says why an…   
+  Unexpected status code 0 was received.
+Failed asserting that 0 is not equal to 0.
+
+  at tests/Feature/DemoToolsGuardTest.php:22
+     18▕ 
+     19▕ it('refuses to run, says why and touches nothing', function (string $command, array $arguments) {
+     20▕     $this->artisan($command, $arguments)
+     21▕         ->expectsOutputToContain('FANSAPI_FAKE_UPSTREAM')
+  ➜  22▕         ->assertFailed();
+     23▕ 
+     24▕     expect(Profile::count())->toBe(0);
+     25▕ })->with([
+     26▕     'incident:baseline' => ['incident:baseline', []],
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DemoToolsGuardTest > it refus…  AssertionFailedError   
+  Output does not contain "FANSAPI_FAKE_UPSTREAM".
+
+  at tests/Feature/DemoToolsGuardTest.php:22
+     18▕ 
+     19▕ it('refuses to run, says why and touches nothing', function (string $command, array $arguments) {
+     20▕     $this->artisan($command, $arguments)
+     21▕         ->expectsOutputToContain('FANSAPI_FAKE_UPSTREAM')
+  ➜  22▕         ->assertFailed();
+     23▕ 
+     24▕     expect(Profile::count())->toBe(0);
+     25▕ })->with([
+     26▕     'incident:baseline' => ['incident:baseline', []],
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DemoToolsGuardTest > it refus…  RefreshAttemptFailed   
+  Refresh attempt failed: no_response
+
+  at app/Jobs/RefreshProfileJob.php:256
+    252▕         if ($record) {
+    253▕             $writer->recordFailure($profile, $reason);
+    254▕         }
+    255▕ 
+  ➜ 256▕         $failure = new RefreshAttemptFailed($reason);
+    257▕         $this->fail($failure);
+    258▕ 
+    259▕         throw $failure;
+    260▕     }
+
+  1   app/Jobs/RefreshProfileJob.php:256
+  2   app/Jobs/RefreshProfileJob.php:219
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DemoToolsGuardTest > it refus…  RefreshAttemptFailed   
+  Refresh attempt failed: no_response
+
+  at app/Jobs/RefreshProfileJob.php:231
+    227▕ 
+    228▕         if ($this->job === null || $this->job instanceof SyncJob) {
+    229▕             // Without a real queue (dispatchSync, the sync driver) a released job is never delivered again:
+    230▕             // surface the failure instead of dropping the job silently.
+  ➜ 231▕             throw new RefreshAttemptFailed($result->reason);
+    232▕         }
+    233▕ 
+    234▕         $this->release($decision->delaySeconds);
+    235▕     }
+
+  1   app/Jobs/RefreshProfileJob.php:231
+  2   app/Jobs/RefreshProfileJob.php:140
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DemoToolsGuardTest > it refuses to run, says why an…   
+  Unexpected status code 0 was received.
+Failed asserting that 0 is not equal to 0.
+
+  at tests/Feature/DemoToolsGuardTest.php:22
+     18▕ 
+     19▕ it('refuses to run, says why and touches nothing', function (string $command, array $arguments) {
+     20▕     $this->artisan($command, $arguments)
+     21▕         ->expectsOutputToContain('FANSAPI_FAKE_UPSTREAM')
+  ➜  22▕         ->assertFailed();
+     23▕ 
+     24▕     expect(Profile::count())->toBe(0);
+     25▕ })->with([
+     26▕     'incident:baseline' => ['incident:baseline', []],
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DemoToolsGuardTest > it refuses to run, says why an…   
+  Unexpected status code 0 was received.
+Failed asserting that 0 is not equal to 0.
+
+  at tests/Feature/DemoToolsGuardTest.php:22
+     18▕ 
+     19▕ it('refuses to run, says why and touches nothing', function (string $command, array $arguments) {
+     20▕     $this->artisan($command, $arguments)
+     21▕         ->expectsOutputToContain('FANSAPI_FAKE_UPSTREAM')
+  ➜  22▕         ->assertFailed();
+     23▕ 
+     24▕     expect(Profile::count())->toBe(0);
+     25▕ })->with([
+     26▕     'incident:baseline' => ['incident:baseline', []],
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DemoToolsGuardTest > it does not clear the simulato…   
+  Unexpected status code 0 was received.
+Failed asserting that 0 is not equal to 0.
+
+  at tests/Feature/DemoToolsGuardTest.php:40
+     36▕     config(['fansapi.fake_upstream.enabled' => true]);
+     37▕     $store->set('acct_demo', Scenario::NewFormat);
+     38▕     config(['fansapi.fake_upstream.enabled' => false]);
+     39▕ 
+  ➜  40▕     $this->artisan('upstream:reset')->assertFailed();
+     41▕ 
+     42▕     expect($store->get('acct_demo'))->toBe(Scenario::NewFormat);
+     43▕ });
+     44▕
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\ReviewHardeningTest > it refuses to lazy-load a rel…   
+  Exception [Illuminate\Database\LazyLoadingViolationException] not thrown.
+
+  at tests/Feature/ReviewHardeningTest.php:18
+     14▕     Profile::factory()->create()->attempts()->create([
+     15▕         'job_uuid' => 'j', 'attempt' => 1, 'handler' => 'x', 'outcome' => 'applied',
+     16▕     ]);
+     17▕ 
+  ➜  18▕     expect(fn () => Profile::query()->first()->attempts)->toThrow(LazyLoadingViolationException::class);
+     19▕ });
+     20▕ 
+     21▕ it('ignores mass-assigned keys that are not data fields', function () {
+     22▕     $profile = (new Profile)->fill(['id' => 99, 'username' => 'x', 'account' => 'a', 'remember_token' => 'z']);
+
+  1   tests/Feature/ReviewHardeningTest.php:18
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\ReviewHardeningTest > it ignores mass-assigned keys…   
+  Failed asserting that 99 is null.
+
+  at tests/Feature/ReviewHardeningTest.php:24
+     20▕ 
+     21▕ it('ignores mass-assigned keys that are not data fields', function () {
+     22▕     $profile = (new Profile)->fill(['id' => 99, 'username' => 'x', 'account' => 'a', 'remember_token' => 'z']);
+     23▕ 
+  ➜  24▕     expect($profile->getKey())->toBeNull()
+     25▕         ->and($profile->username)->toBe('x')
+     26▕         ->and($profile->getAttributes())->not->toHaveKey('remember_token');
+     27▕ });
+     28▕
+
+  1   tests/Feature/ReviewHardeningTest.php:24
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\ReviewHardeningTest > it ignores mass-assigned keys…   
+  Failed asserting that 5 is null.
+
+  at tests/Feature/ReviewHardeningTest.php:32
+     28▕ 
+     29▕ it('ignores mass-assigned keys of an attempt that are not its own columns', function () {
+     30▕     $attempt = (new RefreshAttempt)->fill(['id' => 5, 'job_uuid' => 'j', 'outcome' => 'applied']);
+     31▕ 
+  ➜  32▕     expect($attempt->getKey())->toBeNull()
+     33▕         ->and($attempt->job_uuid)->toBe('j');
+     34▕ });
+     35▕ 
+     36▕ it('indexes the attempts by profile', function () {
+
+  1   tests/Feature/ReviewHardeningTest.php:32
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\ReviewHardeningTest > it indexes the attempts by pr…   
+  Failed asserting that false is true.
+
+  at tests/Feature/ReviewHardeningTest.php:37
+     33▕         ->and($attempt->job_uuid)->toBe('j');
+     34▕ });
+     35▕ 
+     36▕ it('indexes the attempts by profile', function () {
+  ➜  37▕     expect(Schema::hasIndex('refresh_attempts', ['profile_id']))->toBeTrue();
+     38▕ });
+     39▕
+
+  1   tests/Feature/ReviewHardeningTest.php:37
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\EntrypointOptimizeTest > it caches configuration, r…   
+  Failed asserting that an array contains 'artisan optimize --no-interaction'.
+
+  at tests/Feature/EntrypointOptimizeTest.php:31
+     27▕     return $calls;
+     28▕ }
+     29▕ 
+     30▕ it('caches configuration, routes and events when it starts in production', function () {
+  ➜  31▕     expect(entrypointCalls('production'))->toContain('artisan optimize --no-interaction');
+     32▕ });
+     33▕ 
+     34▕ it('does not cache anything when it starts in local', function () {
+     35▕     expect(entrypointCalls('local'))->not->toContain('artisan optimize --no-interaction');
+
+  1   tests/Feature/EntrypointOptimizeTest.php:31
+
+
+  Tests:    20 failed, 3 passed (22 assertions)
+  Duration: 4.75s
+

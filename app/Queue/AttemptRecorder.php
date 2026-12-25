@@ -35,6 +35,23 @@ class AttemptRecorder
             ]);
     }
 
+    /**
+     * Close the attempts of this job left "running" by an exception the job did not plan for. No failure class: the
+     * retry budgets count only failures the policy knows, and an unexpected one has its own limit (maxExceptions).
+     */
+    public function closeUnexpected(Profile $profile, string $jobId): int
+    {
+        return $profile->attempts()
+            ->where('job_uuid', $jobId)
+            ->where('outcome', RefreshOutcome::Running->value)
+            ->update([
+                'outcome' => RefreshOutcome::Failed->value,
+                'failure_reason' => FailureReason::UnexpectedError,
+                'decision' => AttemptDecision::Retry->value,
+                'finished_at' => now()->format('Y-m-d H:i:s.u'),
+            ]);
+    }
+
     public function begin(Profile $profile, string $jobId, int $delivery, string $handler, string $protection, ?string $runId, CarbonInterface $readyAt): RefreshAttempt
     {
         return $profile->attempts()->create([

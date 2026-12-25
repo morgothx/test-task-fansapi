@@ -33,6 +33,9 @@ final class FailureReason
     /** The upstream kept answering 429 until the rate-limit release budget was spent. */
     public const RateLimitExhausted = 'rate_limit_exhausted';
 
+    /** An exception nobody planned for (a bug, a database that is down): the outcome is unknown. */
+    public const UnexpectedError = 'unexpected_error';
+
     public static function http(int $status): string
     {
         return 'http_'.$status;

@@ -12,6 +12,7 @@ use App\Queue\FailureClassifier;
 use App\Queue\HoldWhileAccountCooling;
 use App\Queue\LimitAccountConcurrency;
 use App\Queue\QueueProtection;
+use App\Queue\Randomness;
 use App\Queue\RetryAfter;
 use App\Queue\RetryBudgets;
 use App\Queue\RetryPolicy;
@@ -52,6 +53,12 @@ class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
 
     public int $timeout;
 
+    /**
+     * Unexpected exceptions (a bug, a database that is down) end the job at the third one. Deliberate put-backs
+     * (`release()`) are not exceptions, so the retry policy's own budgets are not touched.
+     */
+    public int $maxExceptions = 3;
+
     /** 'on' or 'off': read once when the job is dispatched; the worker follows it for the whole life of this job. */
     public string $protection;
 
@@ -85,6 +92,20 @@ class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
         return [new HoldWhileAccountCooling, new RunOneAttemptPerProfile, new LimitAccountConcurrency];
     }
 
+    /**
+     * Seconds to wait before the queue delivers the job again after an UNEXPECTED exception (the retry policy
+     * sets its own delay for the failures it knows). Each step gets up to 20% more, so a crowd of failing jobs
+     * does not come back all at once.
+     *
+     * @return array<int, int>
+     */
+    public function backoff(): array
+    {
+        $random = app(Randomness::class);
+
+        return array_map(fn (int $seconds): int => (int) round($seconds + $random->between(0, $seconds * 0.2)), [5, 15, 30]);
+    }
+
     /** The queue's id of this job; a fresh one only when it runs without a queue (dispatchSync). */
     public function jobId(): string
     {
@@ -107,7 +128,16 @@ class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
         RetryAfter $retryAfter,
         AccountThrottle $throttle,
     ): void {
-        $profile = Profile::findOrFail($this->profileId);
+        $profile = Profile::find($this->profileId);
+
+        if ($profile === null) {
+            // Not a failure and not worth a retry: the profile this job was for has been deleted.
+            Log::warning('profile no longer exists, job dropped', ['profile_id' => $this->profileId, 'job_id' => $this->jobId()]);
+            $this->delete();
+
+            return;
+        }
+
         $jobId = $this->jobId();
 
         // withContext lives as long as the PROCESS: a worker would leak this job's context
@@ -151,9 +181,31 @@ class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
             ]);
 
             $this->finishAttempt($profile, $attempt, $handler->handle($profile, $response), $response, $handler, $writer, $recorder, $policy, $classifier, $retryAfter, $throttle);
+        } catch (RefreshAttemptFailed $e) {
+            throw $e; // a recorded, deliberate end: nothing to add
+        } catch (Throwable $e) {
+            $this->closeUnexpected($recorder, $profile, $jobId, $e);
+
+            throw $e;
         } finally {
             Log::withoutContext();
         }
+    }
+
+    /**
+     * An exception nobody planned for: close the attempt this delivery left "running" so it is not mistaken for a lost
+     * worker, and log the exception CLASS only (a message can carry a query or a body). The caller rethrows it, and
+     * the queue retries after `backoff()` until `maxExceptions`.
+     */
+    private function closeUnexpected(AttemptRecorder $recorder, Profile $profile, string $jobId, Throwable $e): void
+    {
+        try {
+            $recorder->closeUnexpected($profile, $jobId);
+        } catch (Throwable) {
+            // The database may be the very thing that failed: the original exception is the one worth reporting.
+        }
+
+        Log::warning('unexpected error during a refresh attempt', ['reason' => FailureReason::UnexpectedError, 'exception' => $e::class]);
     }
 
     /**
@@ -269,17 +321,25 @@ class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
         $profile = Profile::find($this->profileId);
         $last = $profile?->attempts()->latest('id')->first();
 
-        if ($profile === null || $last?->decision === AttemptDecision::GiveUp->value || ! $exception instanceof MaxAttemptsExceededException) {
+        // A give-up the job recorded itself (or its sync-driver echo) is already complete.
+        if ($profile === null || $exception instanceof RefreshAttemptFailed || $last?->decision === AttemptDecision::GiveUp->value) {
             return;
         }
 
-        $reason = $last?->outcome === RefreshOutcome::Running->value ? FailureReason::AttemptLost : FailureReason::PendingTimeExceeded;
+        $running = $last?->outcome === RefreshOutcome::Running->value;
+        $reason = match (true) {
+            ! $exception instanceof MaxAttemptsExceededException => FailureReason::UnexpectedError,
+            $running => FailureReason::AttemptLost,
+            default => FailureReason::PendingTimeExceeded,
+        };
 
-        if ($last?->outcome === RefreshOutcome::Running->value) {
+        if ($running) {
             $last->forceFill([
                 'outcome' => RefreshOutcome::Failed->value, 'failure_reason' => $reason, 'failure_class' => FailureClass::Temporary->value,
                 'decision' => AttemptDecision::GiveUp->value, 'finished_at' => now(),
             ])->save();
+        } elseif ($reason === FailureReason::UnexpectedError && $last?->failure_reason === FailureReason::UnexpectedError) {
+            $last->forceFill(['decision' => AttemptDecision::GiveUp->value])->save();
         } else {
             $profile->attempts()->create([
                 'job_uuid' => $last?->job_uuid ?? $this->jobId(), 'attempt' => ($last?->attempt ?? 0) + 1, 'handler' => $last?->handler ?? 'unknown',
