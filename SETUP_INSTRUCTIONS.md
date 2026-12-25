@@ -3,7 +3,9 @@
 There are two ways to run the project. Both need only Docker. Nothing is installed on the host, and no real
 upstream is ever called: the upstream of this exercise is simulated inside the application.
 
-**Requirements.** Install Docker with Compose v2 (tried with Docker 29.1.3 and Compose 5.1.3). Free the ports
+**Requirements.** Install Docker with Compose v2 (tried with Docker 29.1.3 and Compose 5.1.3). Run `make` and the scripts on the
+host, in the project folder: they call `docker compose` themselves, so do not run them inside a container. Without `make`
+(on Windows, for example), use the commands in "Without make" below. Free the ports
 `8200` for the application and `5435` for PostgreSQL (full path only). If `5435` is taken, start with
 `FORWARD_DB_PORT=5436 make up`.
 
@@ -117,6 +119,25 @@ docker compose restart scheduler
 
 `make demo`, `make reproduce` and the workload targets do this for you and restore `.env` afterwards. The broken
 handler is refused unless `FANSAPI_FAKE_UPSTREAM=true`, because the incident exists only in the simulator.
+
+### Without make
+
+Run these from the project folder, in a shell with `bash` (the scripts need it).
+
+| `make` target | Plain command |
+|---|---|
+| `make up` | `cp .env.example .env && docker compose up -d --build --wait` |
+| `make test` | `docker compose up -d --wait db redis && ./scripts/ensure-testing-db.sh && docker compose run --rm -T -e RUN_MIGRATIONS=false app composer test` |
+| `make demo ARGS="..."` | `./scripts/demo.sh ...` |
+| `make reproduce` | `./scripts/reproduce.sh broken` |
+| `make reproduce-fixed` | `./scripts/reproduce.sh safe` |
+| `make workload-before` | `./scripts/workload.sh broken off before` |
+| `make workload-mixed` | `./scripts/workload.sh safe off mixed` |
+| `make workload-after` | `./scripts/workload.sh safe on after` |
+| `make workload-compare` | `docker compose exec -T app php artisan workload:compare docs/evidence/workload-before.json docs/evidence/workload-mixed.json docs/evidence/workload-after.json --output=docs/evidence/workload-comparison.md` |
+| `make down` | `docker compose down` |
+
+An Artisan command always runs in a container, never on the host: `docker compose exec app php artisan <command>`.
 
 ### Clean up
 

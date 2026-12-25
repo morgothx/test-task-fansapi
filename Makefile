@@ -1,5 +1,5 @@
 # Thin wrappers over `docker compose`; every target has a direct equivalent
-# (listed in the README). Nothing here needs PHP or Composer on the host.
+# (listed in SETUP_INSTRUCTIONS.md). Nothing here needs PHP or Composer on the host.
 SHELL := /bin/bash
 .PHONY: up down test test-evidence shell artisan image demo reproduce reproduce-fixed workload-before workload-mixed workload-after workload-compare
 
