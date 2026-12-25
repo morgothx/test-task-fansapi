@@ -126,3 +126,12 @@ Pull check: the local images with those tags were removed, then docker-compose.h
 Results: app, horizon, db and redis healthy; GET /health -> 200; incident:baseline then profiles:refresh --scenario=new_format through the queue; GET /profiles -> 200 and shows madison420ivy with 121000 (the job ran in Horizon). Stack removed with down -v.
 docker-compose.hub.yml now pins platform: linux/amd64 on app, horizon and scheduler (shared block), so on Apple silicon it runs emulated without ambiguity.
 Not checked: arm64 (no native arm64 build was made), a pull from a different machine.
+
+# Republished with the key volume (keygen, APP_KEY_FILE) - 2026-12-25T18:32:33Z
+This section REPLACES the commit and digest of the "Published to Docker Hub" section above (the Dockerfile and the entrypoint changed).
+Commit: 6334c4429192b9bc1b82d2ace300f50744963f32 (label org.opencontainers.image.revision; clean working tree)
+Architecture: linux/amd64 only. Tags: camilocastroarteaga/fansapi-profile-fetch:v1.0.0 and :latest (same manifest).
+Registry digest (docker buildx imagetools inspect, both tags): sha256:61cac8426b18adca50d0c42c0b3051bf7850c4da83a259edc18f840cacfd146a
+Local image ID: sha256:8df0eb2f116a31eed6dbce273bcc2cd4147034c61f8cc5ae652f742bed454138
+Before publishing, the same Dockerfile and compose file were run from an empty folder with no .env: up --wait healthy, /health 200, the same key hash in app, horizon and scheduler, /keys 700 and the key file 600, key kept across down/up, refresh through the queue -> 121000, /profiles 200, no key in the logs, down -v.
+Still to do after the repository push: the same check with the compose file downloaded from GitHub and the image pulled from the registry.
