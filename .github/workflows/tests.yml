@@ -35,6 +35,10 @@ jobs:
       - name: Composer audit
         run: docker compose run --rm -T -e RUN_MIGRATIONS=false app composer audit --locked
 
+      # The image a reviewer would pull must keep building (production stage, no dev packages).
+      - name: Build production image
+        run: docker build --target production -t fansapi-profile-fetch:ci .
+
       - name: Show service logs on failure
         if: failure()
         run: docker compose logs --no-color --tail 100

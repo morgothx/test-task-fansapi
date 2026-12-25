@@ -1,0 +1,8 @@
+# scripts/check-docs.sh shown failing once (task 5.1) - 2026-12-23T20:44:48Z
+## Deliberate mismatch (README Drain time edited from 27.62 to 27.63 for this demonstration; restored afterwards)
+FAIL        README states 348 passed tests  [expected "348 passed"]
+FAIL        README section 4 "Drain time (s)" equals the comparison  [README ['6.24', '8.88', '27.63'] vs evidence ['6.24', '8.88', '27.62']]
+FAIL        no Docker Hub placeholder left in the README  [replace DOCKERHUB_USER with the real account name]
+FAIL        no "to fill in" left in the README  [time table incomplete]
+
+(The other FAIL lines were real at that time: the tests-latest.txt run was older than the README figure, and the Docker Hub name and time table were still unfilled. The README was restored after the demonstration; the passing run is docs/evidence/docs-consistency.txt, written by scripts/package.sh.)
