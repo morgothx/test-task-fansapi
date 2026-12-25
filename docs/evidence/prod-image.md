@@ -115,3 +115,14 @@ Image ID (LOCAL, linux/amd64, not a registry digest): sha256:a9a4dbc6f325da0f7f5
 docker-compose.hub.yml in a scratch project (scratch .env outside the repository, port 8300, removed with down -v):
 all containers up; GET /health -> 200; incident:baseline then profiles:refresh --scenario=new_format through the queue; GET /profiles -> 200 and the page shows madison420ivy with 121000; GET /profiles/1 -> 200; GET /profiles?q=madi -> 200 (Scout, database driver); profiles:repair --since=2020-01-01 --dry-run ran (0 profiles: the refresh was applied by the correct handler); migrations include refresh_queued_at; the worker's bootstrap/cache holds config, events, routes, services and packages caches (optimize at start).
 Not checked: the page rendered in a browser (the browser extension was not connected; the HTML was checked with curl and tests), arm64, the registry digest.
+
+# Published to Docker Hub - 2026-12-25T18:19:15Z
+This section REPLACES the local image ID of the sections above (the image was rebuilt from a clean tree with the commit as a label).
+Commit: a534bf7f896c52ce30126d3975e0963b6165964d (label org.opencontainers.image.revision)
+Architecture: linux/amd64 ONLY (single-platform image, no arm64)
+Tags: camilocastroarteaga/fansapi-profile-fetch:v1.0.0 and :latest (same manifest)
+Registry digest (docker buildx imagetools inspect, both tags): sha256:1b4bb3e23e20f660bbd6bb054429d3f42c79d0dc6dcfe9e6619831f79dda9c80
+Pull check: the local images with those tags were removed, then docker-compose.hub.yml (scratch .env outside the repository, port 8300, FANSAPI_IMAGE=camilocastroarteaga/fansapi-profile-fetch:v1.0.0) pulled the image from the registry; docker image inspect shows amd64 and the same digest.
+Results: app, horizon, db and redis healthy; GET /health -> 200; incident:baseline then profiles:refresh --scenario=new_format through the queue; GET /profiles -> 200 and shows madison420ivy with 121000 (the job ran in Horizon). Stack removed with down -v.
+docker-compose.hub.yml now pins platform: linux/amd64 on app, horizon and scheduler (shared block), so on Apple silicon it runs emulated without ambiguity.
+Not checked: arm64 (no native arm64 build was made), a pull from a different machine.

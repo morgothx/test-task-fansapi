@@ -50,6 +50,8 @@ Failing-first evidence: the correct-behaviour tests were written before the fix 
 ## 2. Run it
 Needs Docker with Compose. Nothing runs on the host. `make` is a convenience; every target has a plain `docker compose` equivalent.
 
+**Two commands, from the published image** (no source, no `.env`; details in section 11): download `docker-compose.hub.yml` and run `docker compose -f docker-compose.hub.yml up -d --wait`. **From the repository** (builds the image natively, runs the tests and the demo): `make up`, then the table below.
+
 | Goal | `make` | Plain Docker |
 |---|---|---|
 | Start everything | `make up` | `cp .env.example .env && docker compose up -d --build --wait` |
@@ -187,7 +189,7 @@ This work waits on the network, so these are processes waiting. A Horizon worker
 - `AccountThrottle::startCooling` reads and then writes the cooling time, so two workers hitting a 429 at the same moment can shorten it (the later write wins). An atomic version (Redis script) is not built.
 - The `/profiles` page and the simulator are not meant to be exposed: they answer only with `FANSAPI_FAKE_UPSTREAM=true`.
 - The GitHub Actions result is not known to the assistant that prepared this README; it was only checked locally.
-- The image was built, inspected and run here on linux/amd64 only. An arm64 build under emulation was tried and stopped after about 31 minutes while still compiling PHP extensions; **arm64 is not verified** (`docs/evidence/prod-image.md`). A reviewer on an Apple-silicon machine can build natively (`docker build --target production .`) or run the amd64 image under Docker's emulation.
+- The image was built, inspected and run here on linux/amd64 only. An arm64 build under emulation was tried and stopped after about 31 minutes while still compiling PHP extensions; **arm64 is not verified** (`docs/evidence/prod-image.md`). The published image is amd64 only: on Apple silicon it runs emulated, or it can be built natively with `make up`.
 
 ### Known improvements (from a code review against Laravel best practices)
 A review pass over the code (the `laravel-best-practices` rules, read by the assistant, decided by the engineer) found the points below. **Fixed**, each with a test written first (`docs/evidence/review-hardening-red.txt`):
@@ -225,29 +227,26 @@ The exercise suggests about two hours for the best candidates and six to seven i
 ## 11. Docker Hub
 Image: `camilocastroarteaga/fansapi-profile-fetch:v1.0.0`. Built from the `production` stage of the `Dockerfile`: the application and production dependencies only, no tests, no notes, no `.env`; runs as user 1000 (not root) on port 8000; the logs go to the container's error output; health check on `/health`.
 
-**Run it** (needs Docker with Compose; no source needed):
+**Run it** (needs Docker with Compose; no source needed, no `.env`, no key to generate):
 ```bash
-cp .env.example .env
-# edit .env: set FANSAPI_IMAGE=camilocastroarteaga/fansapi-profile-fetch:v1.0.0
-# and APP_KEY (empty keys are refused). Either:
-echo "base64:$(openssl rand -base64 32)"
-docker run --rm --entrypoint php camilocastroarteaga/fansapi-profile-fetch:v1.0.0 artisan key:generate --show
+curl -fsSLO https://raw.githubusercontent.com/morgothx/test-task-fansapi/main/docker-compose.hub.yml
 docker compose -f docker-compose.hub.yml up -d --wait
 curl http://localhost:8200/health
 ```
-If `FANSAPI_IMAGE` or `APP_KEY` is missing, Compose stops with a message naming it. Only `app` migrates; `horizon` and `scheduler` wait until it is healthy. The compose file switches the simulated upstream on (`FANSAPI_FAKE_UPSTREAM=true`) because the exercise's upstream is simulated; the image itself has it off.
+A one-shot `keygen` service writes the application key into a volume the first time and the containers read it through `APP_KEY_FILE` (how it works, and how production should supply the key from a secret: `docs/docker-hub.md`). Only `app` migrates; `horizon` and `scheduler` wait until it is healthy. The compose file switches the simulated upstream on (`FANSAPI_FAKE_UPSTREAM=true`) because the exercise's upstream is simulated; the image itself has it off.
 
-**What runs from the image.** The image has no tests: run them from the repository or the zip (`make test`). From the image: `docker compose -f docker-compose.hub.yml exec app php artisan <command>` with `incident:baseline`, `profiles:refresh madison420ivy --scenario=new_format`, `incident:reproduce --output=storage/app/repro.md`, `incident:replay`, `fansapi:check-queue`, `workload:run`, `workload:compare`. To see the incident from the image set `FANSAPI_HANDLER=broken` in `.env` and restart the stack. The `make` targets and `scripts/` are repository tools.
+**What runs from the image.** The image has no tests: run them from the repository or the zip (`make test`). From the image: `docker compose -f docker-compose.hub.yml exec app php artisan <command>` with `incident:baseline`, `profiles:refresh madison420ivy --scenario=new_format`, `incident:reproduce --output=storage/app/repro.md`, `incident:replay`, `fansapi:check-queue`, `workload:run`, `workload:compare`. To see the incident from the image set `FANSAPI_HANDLER=broken` (shell or a `.env` next to the compose file) and restart the stack. The `make` targets and `scripts/` are repository tools.
 
-**Build and publish** (done by the repository owner, after `docker login`):
+**Published image.** `camilocastroarteaga/fansapi-profile-fetch:v1.0.0` (and `:latest`, same manifest), **linux/amd64 only**, built from commit `a534bf7`. Registry digest: `sha256:1b4bb3e23e20f660bbd6bb054429d3f42c79d0dc6dcfe9e6619831f79dda9c80`. It was pulled again from the registry (local copy removed first) and the hub stack ran from it: `/health`, a refresh through the queue and `/profiles` (`docs/evidence/prod-image.md`). `docker-compose.hub.yml` pins `platform: linux/amd64`, so on Apple silicon it runs emulated; to run natively build it there with `make up` (or `docker build --target production .`). **arm64 is not published or verified.**
+
+How it was published (by the repository owner, after `docker login`):
 ```bash
-docker run --privileged --rm tonistiigi/binfmt --install arm64      # once, for arm64 emulation
-docker buildx create --name fansapi-multi --driver docker-container --use
-docker buildx build --platform linux/amd64,linux/arm64 --target production \
-  -t camilocastroarteaga/fansapi-profile-fetch:v1.0.0 -t camilocastroarteaga/fansapi-profile-fetch:latest --push .
-docker buildx imagetools inspect camilocastroarteaga/fansapi-profile-fetch:v1.0.0    # manifest digest
+docker build --target production -t camilocastroarteaga/fansapi-profile-fetch:v1.0.0 .
+docker tag camilocastroarteaga/fansapi-profile-fetch:v1.0.0 camilocastroarteaga/fansapi-profile-fetch:latest
+docker push camilocastroarteaga/fansapi-profile-fetch:v1.0.0 && docker push camilocastroarteaga/fansapi-profile-fetch:latest
+docker buildx imagetools inspect camilocastroarteaga/fansapi-profile-fetch:v1.0.0    # registry digest
 ```
-Build the two architectures on a native arm64 or amd64 machine when possible: emulated compilation of the PHP extensions took more than half an hour here without finishing. The evidence for this image is `docs/evidence/prod-image.md`: user, extensions, what is absent, `fansapi:check-queue` inside the image, the hub stack started from it and a refresh through its queue.
+A multi-architecture build (`docker buildx build --platform linux/amd64,linux/arm64 ... --push`) should run on a native arm64 or amd64 machine: emulated compilation of the PHP extensions took more than half an hour here without finishing.
 
 ## 12. Evidence index
 All under `docs/evidence/`:
