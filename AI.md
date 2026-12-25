@@ -2,8 +2,8 @@
 
 ## Tools I used
 
-- **Claude Code** built the project: the Laravel code, the tests, the Docker and Compose files, the scripts, the evidence runs and the first drafts of the documents. It worked from specifications in the Kiro format (requirements, design, tasks) with my approval between phases, and wrote the failing test first for the data and queue rules.
-- **Laravel Boost** supplied the project guidelines and skill files. Its MCP server could not connect for most of the work, so I checked Laravel behaviour by reading `vendor/` instead (`docs/evidence/ai-tool-files-review.md`).
+- **Claude Code** built the project: the Laravel code, the tests, the Docker and Compose files, the scripts, the evidence runs and the first drafts of the documents. I worked spec first: each piece began as a specification (requirements, design and tasks) written with an agent skill and approved by me before any code. The specifications are kept in `.kiro/specs`. For the data and queue rules the agent wrote the failing test first.
+- **Laravel Boost** supplied project guidelines and skills for the agent. Its MCP server could not connect for most of the work, so I checked Laravel behaviour by reading `vendor/` instead.
 - **Separate Claude conversations** reviewed each specification, the code against the Laravel best practices, and the whole repository against the exercise. I pasted their reviews into the build session, applied what held up and dropped what did not.
 
 I decided the scope, the order of the five specifications, the two independent switches (handler and queue protection) that make a before and after comparison possible, PHP 8.5 instead of 8.6, and I approved every phase. I made every commit and every push myself.
@@ -15,7 +15,7 @@ I decided the scope, the order of the five specifications, the two independent s
 - Live spikes in the real stack, recorded in `docs/evidence/`: the response-size cap, a killed worker and its redelivery, and a timestamped trace of a job alarm during a blocking cURL call.
 - Red then green test runs saved as evidence, the queue red run repeated in a separate git worktree.
 - The production image: built, inspected, pulled again from the registry and run from `docker-compose.hub.yml` with a refresh through the queue (`docs/evidence/prod-image.md`).
-- `scripts/check-docs.sh` compares the figures in the documents with the evidence files, and `scripts/package.sh` scans the code and the history for secrets.
+- Before packaging, scripts of mine compared the figures in the documents with the evidence files and scanned the code and the history for secrets.
 
 ## Incorrect suggestions I caught
 

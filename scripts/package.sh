@@ -40,11 +40,20 @@ fi
 echo "No matches." >> "$ev/history-trailers.txt"
 echo "== trailers: none"
 
-# 3. the zip tree: tracked files only ----------------------------------------------------------------------------
+# 3. the zip tree: tracked files, minus what a reviewer does not need ---------------------------------------------
+# These stay in the repository (they are how the work was done and checked) but are not shipped: tool configuration,
+# the tools' own templates, the delivery scripts and the evidence of the delivery checks themselves.
+excluded=(
+  .claude CLAUDE.md boost.json .mcp.json .kiro/settings
+  scripts/package.sh scripts/check-docs.sh
+  docs/evidence/clean-checkout.txt docs/evidence/docs-consistency-demo.txt docs/evidence/exercise-phrases-check.txt
+  docs/evidence/ai-tool-files-review.md docs/evidence/zip-fresh-run.txt
+)
+pathspec=(.); for e in "${excluded[@]}"; do pathspec+=(":(exclude)$e"); done
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/$name" dist
-git ls-files -z | xargs -0 cp --parents -t "$work/$name"
+git ls-files -z -- "${pathspec[@]}" | xargs -0 cp --parents -t "$work/$name"
 
 # 4. secrets: tracked files, history, and later the zip -------------------------------------------------------------
 gitleaks() { docker run --rm -v "$1":/repo zricethezav/gitleaks:latest detect "${@:2}" --source /repo --redact --no-banner 2>&1 | sed 's/\x1b\[[0-9;]*m//g'; }
@@ -94,14 +103,15 @@ unzip -Z1 "dist/$name.zip" | sort > "$work/list.txt"
   echo "# Contents of dist/$name.zip - $stamp - ${dirty_note:-clean tree, commit $commit}"
   echo "Files: $(wc -l < "$work/list.txt")   Size: $(du -h "dist/$name.zip" | cut -f1)   SHA-256: $(sha256sum "dist/$name.zip" | cut -d' ' -f1)"
   echo "Excluded because they are not tracked: vendor, node_modules, .env, notes/, caches, logs, dist/."
+  echo "Excluded on purpose (tracked, not shipped): ${excluded[*]}"
   echo "Check that none of these is inside (each line is the number of matching entries):"
   for p in "/vendor/" "/node_modules/" "/.env$" "/notes/" "storage/logs/.*[.]log" "/.git/" "/.idea/"; do printf '  %-18s %s\n' "$p" "$(grep -cE "$p" "$work/list.txt" || true)"; done
   echo; echo "Entry list:"; cat "$work/list.txt"
 } > "$ev/zip-contents.txt"
-for f in README.md SETUP_INSTRUCTIONS.md AI.md composer.lock docker-compose.hub.yml; do
+for f in README.md SETUP_INSTRUCTIONS.md AI.md composer.lock docker-compose.hub.yml .kiro/specs/setup/requirements.md; do
   grep -qE "^$name/$f$" "$work/list.txt" || fail "the zip does not contain $f"
 done
-for p in "/vendor/" "/node_modules/" "/.env$" "/notes/" "storage/logs/.*[.]log" "/.git/"; do
+for p in "/vendor/" "/node_modules/" "/.env$" "/notes/" "storage/logs/.*[.]log" "/.git/" "/[.]claude/" "/CLAUDE[.]md$" "/boost[.]json$" "/[.]mcp[.]json$" "/[.]kiro/settings/" "/scripts/(package|check-docs)[.]sh$"; do
   grep -qE "$p" "$work/list.txt" && fail "the zip contains an excluded path ($p)"
 done
 mkdir -p "$work/unzipped" && unzip -q "dist/$name.zip" -d "$work/unzipped"

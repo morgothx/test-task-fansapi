@@ -50,3 +50,9 @@ auth.json
 _ide_helper.php
 Thumbs.db
 /dist/
+
+# Outputs of scripts/package.sh: regenerated on every run, not shipped
+/docs/evidence/history-trailers.txt
+/docs/evidence/secret-scan.txt
+/docs/evidence/zip-contents.txt
+/docs/evidence/docs-consistency.txt
