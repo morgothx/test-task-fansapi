@@ -1,7 +1,7 @@
 # Workload report
 
-- Date: 2026-12-23 05:03:59 UTC
-- Commit: fd1e82e
+- Date: 2026-12-25 02:10:41 UTC
+- Commit: da3a04f
 - Handler seen in the attempts: App\Refresh\BrokenResponseHandler
 - Queue protection seen in the attempts: off
 - accounts: acct_burst (rate limited), acct_ok (healthy)
@@ -29,18 +29,18 @@
 | Expected-data refreshes | 0 | 0 | 0 |
 | Attempts per recorded success | 1 | 1 | 1 |
 | Attempts per expected-data refresh | not computable | not computable | not computable |
-| Longest wait of an attempt (s) | 4.7 | 4.91 | 4.91 |
-| Average wait of an attempt (s) | 2.95 | 4.8 | 3.88 |
-| Worker time used by attempts (s) | 12.28 | 0.16 | 12.45 |
+| Longest wait of an attempt (s) | 4.85 | 5.12 | 5.12 |
+| Average wait of an attempt (s) | 3.05 | 4.98 | 4.02 |
+| Worker time used by attempts (s) | 12.68 | 0.22 | 12.91 |
 | Peak concurrent attempts | 3 | 1 | 3 |
 | Oldest unfinished job age (s) | - | - | - |
 | Damaged profiles | 8 | 8 | 16 |
-| Drain time (s) | 6.24 | 4.94 | 6.24 |
+| Drain time (s) | 6.43 | 5.16 | 6.43 |
 | Recovery after the burst cleared (s) | - | - | - |
 
 ## Reading the waits
 
-All jobs are dispatched at the same moment, so every job is ready at time zero and an attempt's wait is the time until a worker is free for it. The attempts used 12.45 s of worker time in total on 3 worker processes, so the last job to start waits about that time divided by the processes, plus the time workers spend on jobs of the throttled account (each rate-limited response is delayed by the upstream for the recorded throttle delay).
+All jobs are dispatched at the same moment, so every job is ready at time zero and an attempt's wait is the time until a worker is free for it. The attempts used 12.91 s of worker time in total on 3 worker processes, so the last job to start waits about that time divided by the processes, plus the time workers spend on jobs of the throttled account (each rate-limited response is delayed by the upstream for the recorded throttle delay).
 
 ## Attempt rows against what the upstream says it sent
 
@@ -53,4 +53,4 @@ Status 0 means the client got no response. A difference is shown, not hidden: a 
 
 | Delivery | Request | Outcome | HTTP | Decision | Held because | Delay (ms) | Started |
 |---|---|---|---|---|---|---|---|
-| 1 | 1 | marked_success | 429 | complete | - | - | 05:03:40.551 |
+| 1 | 1 | marked_success | 429 | complete | - | - | 02:10:23.209 |

@@ -21,27 +21,27 @@ stopped during a run so that it adds no jobs without a run id. Last run of each 
   the old data for good (8 failed jobs, no retry, no recovery). In *after* all 16 profiles end with the expected
   data, the throttled account having sent 4 429s, been held without a request while cooling, and recovered by itself
   after the limit cleared.
-- **Cost of protecting:** upstream attempts 16 -> 20 (1.25 per correct refresh) and drain time ~9 s -> ~28 s,
+- **Cost of protecting:** upstream attempts 16 -> 19 (1.19 per correct refresh) and drain time ~6 s -> ~28 s,
   because the job waits out the limit instead of giving up.
 
 ## Why the waits are what they are
 All jobs are dispatched at the same moment, so every job is ready at time zero and the wait is the time until a worker
 is free. In *before* each of the 8 jobs of the throttled account holds a worker for about 1.55 s (the upstream's
 1.5 s delay on a 429), so 3 workers need 3 waves (3 x 1.55 = ~4.7 s) before any job of the healthy account gets a
-worker: that is the 4.7-4.9 s longest wait of the last *before* run, and the healthy account is stuck behind the
+worker: that is the 4.7-5.1 s longest wait of the last *before* and *mixed* runs, and the healthy account is stuck behind the
 throttled one. Earlier runs of the same case showed up to ~8 s: the structure explains ~4.7 s; the extra seconds were
 not traced (Horizon's auto-scaling of worker processes after a restart is a candidate; it was not measured). In *after*
-the throttled account can hold only 2 workers (per-account limit), so the healthy account's longest wait is ~2.5 s.
+the throttled account can hold only 2 workers (per-account limit), so the healthy account's longest wait is ~2.1 s.
 
 ## Where the recovery time goes (after)
 Recovery = from the limit clearing (20 s after dispatch) to the last success of the throttled account. The per-run
-report splits it. In the last run (7.5 s): 7.1 s was the delay still running on the last job's previous 429 (the
-announced `Retry-After` of 4 s plus the random spread of up to 5 s, so up to 9 s per release), 0.4 s waiting for a
-free worker and the account's slot, 0.02 s the successful attempt. Recovery is therefore dominated by the release delay,
-not by the work. It varied between runs (9.8 s in an earlier run).
+report splits it. In the last run (8.35 s): 6.54 s was the delay still running on the last job's previous 429 (the
+announced `Retry-After` of 4 s plus the random spread of up to 5 s, so up to 9 s per release), 1.77 s waiting for a
+free worker and the account's slot, 0.03 s the successful attempt. Recovery is therefore dominated by the release delay,
+not by the work. It varied between runs (9.8 s and 7.5 s in earlier runs).
 
 ## Limits
-One run per case: no variance is known (the *held attempts* figure, 12 in an earlier *after* run and 21 in the last,
+One run per case: no variance is known (the *held attempts* figure, 12 and 21 in earlier *after* runs and 19 in the last,
 shows it moves). Held attempts of a cooling account can race at the moment the cooling starts: up to the per-account
 limit minus one extra requests can still reach the upstream; this run did not isolate it. A small local workload does
 not prove behaviour at production volume.

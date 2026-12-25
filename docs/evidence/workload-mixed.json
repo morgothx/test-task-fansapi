@@ -1,7 +1,7 @@
 {
     "header": {
-        "date": "2026-12-23 05:02:09 UTC",
-        "commit": "fd1e82e",
+        "date": "2026-12-25 02:11:32 UTC",
+        "commit": "da3a04f",
         "handlers_seen": [
             "App\\Refresh\\SafeResponseHandler"
         ],
@@ -34,13 +34,13 @@
                 "expected_data_refreshes": 0,
                 "attempts_per_recorded_success": null,
                 "attempts_per_expected_refresh": null,
-                "wait_max_seconds": 7.34,
-                "wait_avg_seconds": 4.91,
-                "worker_busy_seconds": 12.3,
+                "wait_max_seconds": 4.41,
+                "wait_avg_seconds": 2.58,
+                "worker_busy_seconds": 12.62,
                 "peak_concurrent": 3,
                 "unfinished_oldest_age_seconds": null,
                 "damaged_profiles": 0,
-                "drain_seconds": 8.88,
+                "drain_seconds": 5.98,
                 "recovery_seconds": null,
                 "recovery_breakdown": null
             },
@@ -54,13 +54,13 @@
                 "expected_data_refreshes": 8,
                 "attempts_per_recorded_success": 1,
                 "attempts_per_expected_refresh": 1,
-                "wait_max_seconds": 7.53,
-                "wait_avg_seconds": 7.5,
-                "worker_busy_seconds": 0.15,
-                "peak_concurrent": 2,
+                "wait_max_seconds": 4.74,
+                "wait_avg_seconds": 4.59,
+                "worker_busy_seconds": 0.27,
+                "peak_concurrent": 1,
                 "unfinished_oldest_age_seconds": null,
                 "damaged_profiles": 0,
-                "drain_seconds": 7.56,
+                "drain_seconds": 4.79,
                 "recovery_seconds": null,
                 "recovery_breakdown": null
             }
@@ -75,13 +75,13 @@
             "expected_data_refreshes": 8,
             "attempts_per_recorded_success": 2,
             "attempts_per_expected_refresh": 2,
-            "wait_max_seconds": 7.53,
-            "wait_avg_seconds": 6.2,
-            "worker_busy_seconds": 12.45,
+            "wait_max_seconds": 4.74,
+            "wait_avg_seconds": 3.59,
+            "worker_busy_seconds": 12.89,
             "peak_concurrent": 3,
             "unfinished_oldest_age_seconds": null,
             "damaged_profiles": 0,
-            "drain_seconds": 8.88,
+            "drain_seconds": 5.98,
             "recovery_seconds": null,
             "recovery_breakdown": null
         },
@@ -113,15 +113,15 @@
             "decision": "give_up",
             "held_reason": null,
             "delay_ms": 0,
-            "ready_at": "05:01:48.914",
-            "started_at": "05:01:51.693"
+            "ready_at": "02:11:12.617",
+            "started_at": "02:11:13.714"
         }
     ],
     "run": {
-        "run_id": "01MAGMDTBSVPWBXSJQ2QSM8V46",
-        "started_at": "2026-12-23 05:01:48.914723",
+        "run_id": "01MANFEVWPABVQ5DWRW9CVZ3VM",
+        "started_at": "2026-12-25 02:11:12.617704",
         "burst_account": "acct_burst",
-        "burst_cleared_at": "2026-12-23 05:02:09.021546",
+        "burst_cleared_at": "2026-12-25 02:11:32.786285",
         "jobs": {
             "acct_burst": 8,
             "acct_ok": 8
