@@ -9,6 +9,7 @@ use App\Refresh\ResponseHandler;
 use App\Refresh\SafeResponseHandler;
 use App\Upstream\HttpProfileUpstream;
 use App\Upstream\ProfileUpstream;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 
@@ -34,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        //
+        // A relation loaded inside a loop is an N+1 waiting for data: fail loudly while developing and testing.
+        Model::preventLazyLoading(! $this->app->isProduction());
     }
 }

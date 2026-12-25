@@ -13,7 +13,11 @@ class Profile extends Model
 {
     use HasFactory;
 
-    protected $guarded = [];
+    /** The data fields. `id` and the timestamps Laravel manages are not mass-assignable. */
+    protected $fillable = [
+        'account', 'username', 'likes', 'revision', 'details',
+        'last_attempt_at', 'last_success_at', 'last_failure_at', 'last_failure_reason',
+    ];
 
     protected function casts(): array
     {
