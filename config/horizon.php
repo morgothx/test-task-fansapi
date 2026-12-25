@@ -215,7 +215,9 @@ return [
     'environments' => [
         'production' => [
             'supervisor-1' => [
-                'maxProcesses' => 10,
+                // Read from the environment so a backed-up queue can be resumed in steps (3, 5, 10) without a code
+                // change. The per-account limit must stay below it: `php artisan fansapi:check-queue` checks that.
+                'maxProcesses' => (int) (env('HORIZON_MAX_PROCESSES') ?: 10),
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],

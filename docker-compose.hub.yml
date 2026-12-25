@@ -35,6 +35,7 @@ x-app: &app
     SCOUT_DRIVER: database
     FANSAPI_HANDLER: ${FANSAPI_HANDLER:-safe}
     FANSAPI_QUEUE_PROTECTION: ${FANSAPI_QUEUE_PROTECTION:-on}
+    HORIZON_MAX_PROCESSES: ${HORIZON_MAX_PROCESSES:-10}
     # The upstream of this exercise is simulated inside the application. The image keeps it OFF by default; this
     # file switches it ON on purpose so the stack has something to call. A real deployment leaves it off.
     FANSAPI_FAKE_UPSTREAM: "true"
