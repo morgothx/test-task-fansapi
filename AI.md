@@ -39,5 +39,4 @@ The longer list of smaller catches is in my working notes, which are not part of
 - The arm64 image. The amd64 image was built, published and run; an arm64 build under emulation was stopped after 31 minutes.
 - The workloads after the last review round. I ran them on the code that became commits `055a92e` to `9fed95a`; later changes are covered by tests only.
 - The limit of three unexpected exceptions at volume. It is tested in unit tests and was seen once live, and the framework's own counting is read in `vendor/` but not tested here.
-- The canary in the production plan. It is a proposal, not built.
 - PostgreSQL and Redis images are pinned by tag, not by digest.

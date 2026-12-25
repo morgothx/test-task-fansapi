@@ -132,7 +132,6 @@ What I did not verify, and what is not good enough for production:
 Unfinished:
 - **arm64.** The published image is linux/amd64 only. I tried an arm64 build under emulation and stopped it after about 31 minutes. On Apple silicon the compose file runs the image emulated, or you build it natively with `make up`.
 - **Atomic cooling.** Two workers hitting a 429 in the same instant can shorten an account's cooling, because the cooling time is read and then written. A Redis script would fix it.
-- **The canary.** Settings are per process, so a canary with real traffic needs a second worker group on its own queue (section 5). I did not build it.
 - **`RefreshProfileJob` is about 380 lines.** I would split it into an outcome object and a failure handler. Not worth the risk next to the deadline.
 
 The complete list, and what a code review found and fixed, is in `docs/known-improvements.md`.
@@ -149,18 +148,22 @@ release before them, so the cause is outside the code and the fix is two setting
 4. *9 to 12 min.* Set `FANSAPI_HANDLER=safe` and `FANSAPI_QUEUE_PROTECTION=on`, restart workers and scheduler, and keep dispatching paused.
 5. *12 to 15 min.* Decide and send the first update.
 
-**Roll out as a canary.** I never put traffic back on the broken handler. While the canary runs the rest of the profiles
-stay paused, because stale data costs less than wrong data (an assumption the account owners must agree with).
-1. *Safe handler on a slice.* Today: with dispatching paused, refresh a handful of profiles by hand and read the outcomes. Proposed, not built: a second worker group on its own queue taking one low-volume account or about 5% of profiles. Then widen to 25% and to everything, 15 to 30 minutes per step.
-2. *Repair, account by account.* Dump the `profiles` table first, run `profiles:repair --since=<time in UTC> --dry-run`, compare its count with the damaged count, then repair the smallest account with `--account=<account>`, check it, and go on.
-3. *Protection on,* the throttled account first, and watch 30 minutes.
+**Roll out.** I did not plan a canary of the handler. When the previous version is the bug, there is no control version
+to go back to, and the correct handler fails safe: at worst it leaves old data, never damaged data. Staging it would
+remove little risk and cost freshness. The real risks are the repair, which writes, and resuming a backed-up queue
+against the workspace's shared limit. So:
+1. *Pause* (above).
+2. *Fix on every worker.* In real life a code deployment. The two switches (`FANSAPI_HANDLER`, `FANSAPI_QUEUE_PROTECTION`) are a tool of this exercise.
+3. *Smoke test.* With dispatching paused, run `profiles:refresh` on a few profiles of each response format and read their rows: `applied` or `confirmed`, never `marked_success`.
+4. *Resume at a reduced rate.* Start Horizon with few processes and go up in steps (`maxProcesses` in `config/horizon.php`, then `horizon:terminate`), with the gates below. Start the scheduler again once the backlog has drained.
+5. *Repair, account by account.* Dump the `profiles` table first, run `profiles:repair --since=<time in UTC> --dry-run`, compare its count with the damaged count, then repair the smallest account with `--account=<account>`, check it, and go on.
 
-I widen only while these hold: no new damaged profiles, no success without a 200, at most 2 attempts per success
-(1.19 measured with protection on), p95 wait not growing, failed jobs and stuck attempts not growing.
+I go up a step only while these hold: no new damaged profiles, no success without a 200, at most 2 attempts per success
+(1.19 measured with protection on), p95 wait not growing, 429 share not rising, failed jobs and stuck attempts not growing.
 
-**Roll back when** a gate fails: pause that slice again, and never return to the broken handler. If the wait keeps
-growing 10 minutes after protection is on, set protection to `off`. If the repair makes things worse, restore the
-dumped table.
+**Roll back.** When the previous version is the bug, rollback means stop, not revert. If a gate fails, pause again and
+stay on the last step that held. If the wait keeps growing 10 minutes after protection is on, set protection to `off`.
+If the repair makes things worse, restore the dumped table. I never put the broken handler back.
 
 **Verify recovery** for 60 minutes: zero damaged profiles, p95 wait under one scheduler cycle and a falling queue,
 attempts per success near 1, no growth in failed jobs, and the throttled account succeeding once its limit clears. A

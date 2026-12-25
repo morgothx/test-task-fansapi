@@ -7,9 +7,9 @@ already shipped in the image, so the rollout is configuration (`FANSAPI_HANDLER`
 repair command. Both settings are read when a process starts and are the same for every account, so a change needs a
 restart of the workers and of the scheduler.
 
-**What exists today and what does not.** Every query below was run against the local database. Horizon's own
-wait-time panel and the Redis queue length were not exercised against real traffic. A canary slice (a second worker
-group on its own queue) is a proposal: it is not built.
+**What exists today and what does not.** Every query below was run against the local database, and `queue:monitor`
+against the local queue. Horizon's own wait-time panel was not exercised against real traffic. Nothing in the rollout
+below is a feature I did not build: it uses the two settings, `profiles:repair` and Horizon's own configuration.
 
 ## What I measure, and how
 
@@ -35,24 +35,37 @@ group on its own queue) is a proposal: it is not built.
 3. **6 to 9 min, stop the damage first.** Pause dispatching and the workers: `docker compose stop scheduler` and
    `docker compose exec horizon php artisan horizon:pause`. A paused queue loses nothing, while a running broken
    handler keeps overwriting good data. Stale data is the lesser harm.
-4. **9 to 12 min, switch the handler.** Set `FANSAPI_HANDLER=safe` and `FANSAPI_QUEUE_PROTECTION=on`, then restart the
-   workers and the scheduler. Do not release dispatching yet.
+4. **9 to 12 min, put the fix in place.** Set `FANSAPI_HANDLER=safe` and `FANSAPI_QUEUE_PROTECTION=on`, then restart the
+   workers and the scheduler. Do not release dispatching yet. In real life this is a code deployment; the two
+   switches exist in this exercise so that the incident and the fix can be shown on the same code.
 5. **12 to 15 min, decide and report.** Continue to the rollout, or escalate. Send the first update.
 
-## Rollout, as a canary
+## Rollout
 
-The broken handler is what damages data, so I never put traffic back on it, not even as a control. While a canary runs,
-the rest of the profiles stay paused: stale is cheaper than wrong (an assumption about the business
-that the account owners must agree with).
+**Why there is no canary of the handler.** I considered one and dropped it. When the previous version is the bug,
+there is no control version to go back to. The correct handler fails safe: in the worst case it leaves old data, it
+never writes damaged data. Exposing it in stages would remove little risk and would cost freshness for every profile
+kept waiting. The real risks are elsewhere: the repair, which writes, and resuming a backed-up queue against the
+workspace's shared request limit. The rollout is staged there.
 
-1. **Canary of the safe handler.** The safe handler has never run in production, so I let a small slice run first.
-   - *Built today:* with dispatching still paused, refresh a handful of profiles by hand
-     (`php artisan profiles:refresh <username>`) and read the outcome rows.
-   - *Proposed, not built:* a second Horizon supervisor on its own queue with the safe handler, and a dispatcher that
-     sends one low-volume account (or about 5% of profiles by id) there. That would make the canary real traffic.
-   - Widen in steps: the slice for 15 minutes, then 25%, then everything for 30 minutes, only if every gate below
-     passes at each step. The times are assumptions.
-2. **Repair the data, one account at a time.** First save the table: `pg_dump --table=profiles` (the repair writes to
+1. **Pause.** Already done in the first 15 minutes: scheduler stopped, workers paused. Nothing is lost while paused.
+2. **Fix on every worker.** In real life, a code deployment to all of them. In this exercise, the two switches
+   (`FANSAPI_HANDLER=safe`, `FANSAPI_QUEUE_PROTECTION=on`) and a restart of the workers and the scheduler. Both are
+   tools of the exercise, so I say it here instead of presenting them as a production feature.
+3. **Smoke test.** With dispatching still paused, refresh a few profiles by hand and read their rows in
+   `refresh_attempts`: `php artisan profiles:refresh <username>`. Pick profiles the upstream answers in each format
+   (in the exercise: `--scenario=old_format` and `--scenario=new_format`). Expect `applied` or `confirmed`, the likes
+   you expect, and never `marked_success`.
+4. **Resume at a reduced rate, then raise it.** A backed-up queue released all at once sends a burst to the workspace's
+   shared limit and turns the backlog into 429s. Start the workers with few processes and go up in steps, for example
+   2, then 5, then 10 (the production value today), at least 15 minutes per step (an assumption). The number is
+   `maxProcesses` of `supervisor-1` in `config/horizon.php`: a fixed value in the file, so changing it is a deployment
+   (or a one-line change to read it from an environment variable, which I did not make). After the change, run
+   `php artisan horizon:terminate` and let the process manager start Horizon again with the new value. Horizon already
+   adds at most one process every 3 seconds (`balanceMaxShift`, `balanceCooldown`). The per-account cap
+   `FANSAPI_QUEUE_ACCOUNT_LIMIT` (2) is a second lever. Start the scheduler again only when the backlog has drained
+   below one scheduler cycle. Move up a step only while every gate below holds.
+5. **Repair the data, one account at a time.** First save the table: `pg_dump --table=profiles` (the repair writes to
    it and cannot be undone by itself). Run `php artisan profiles:repair --since="<start of the incident>" --dry-run`
    and compare its count with the damaged count. `--since` is read in UTC unless the value carries an offset, so write
    the offset: `--since="2026-12-24 14:30:00-05:00"` is 19:30 UTC. Then repair the smallest account first with
@@ -61,28 +74,32 @@ that the account owners must agree with).
    likes, so the correct handler only confirms it. The command puts the revision back to the last one the correct
    handler applied and queues a fresh refresh. Inside one account there is no slice: the dry-run count and the table
    dump are the safety.
-3. **Protection on.** Same idea as step 1, on the throttled account first: protection holds that account's jobs while
-   it cools, so the others keep their share. Watch 30 minutes before calling it done.
 
-**Gates.** Widen only while all of these hold, measured over the last step:
+**Gates.** Go up a step only while all of these hold, measured over the last step:
 - damaged profiles: 0 new ones;
 - successes that were not a success: 0;
 - attempts per success: at most 2 (the correct handler without protection measured 2, with protection 1.19);
-- wait before an attempt: p95 not growing, and the queue length falling;
+- wait before an attempt: p95 not growing, and the queue falling;
+- 429 share not rising, and `x-rate-limit-remaining-minute` (logged on every attempt) not close to 0;
 - failed jobs and stuck attempts: no growth;
-- for the protection step, held attempts of the throttled account stop growing once its limit clears.
+- held attempts of a throttled account stop growing once its limit clears.
 
-## Roll back when
+## Roll back
 
-- A gate fails while widening: stop widening and pause that slice again. **Do not go back to the broken handler.**
-- Damaged profiles above 0 after the safe handler is on: stop the scheduler and escalate.
-- The wait keeps growing 10 minutes after protection is on: set `FANSAPI_QUEUE_PROTECTION=off` (one attempt per job)
-  and investigate.
-- Attempts per success above 2 for 10 minutes: look at the upstream before widening retries.
-- Held attempts growing while upstream requests fall to zero for an account that should have recovered: clear that
+When the previous version is the bug, rollback means stop, not revert. I never put the broken handler back, not even
+to compare.
+
+- **A gate fails:** pause again (stop the scheduler, `horizon:pause`) and stay on the last step that held. Look before
+  going up again.
+- **Damaged profiles above 0 after the fix is in place:** stop the scheduler and escalate.
+- **The wait keeps growing 10 minutes after protection is on:** set `FANSAPI_QUEUE_PROTECTION=off` (one attempt per
+  job) and investigate.
+- **Attempts per success above 2 for 10 minutes:** look at the upstream before widening retries.
+- **Held attempts growing while upstream requests fall to zero for an account that should have recovered:** clear that
   account's cooling and look at its limit.
-- The repair made things worse: restore the `profiles` table from the dump taken before it, then ask why.
-- Worker restarts or memory growth: lower the per-account limit.
+- **The repair made things worse:** pause, then restore the `profiles` table from the dump taken before it, and ask
+  why before repairing again.
+- **Worker restarts or memory growth:** lower `maxProcesses` or the per-account limit.
 
 ## Verify recovery
 
