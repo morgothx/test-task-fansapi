@@ -14,6 +14,7 @@ import re, sys, os, glob
 
 commands = set(sys.argv[1].split())
 readme = open('README.md', encoding='utf8').read()
+setup = open('SETUP_INSTRUCTIONS.md', encoding='utf8').read() if os.path.exists('SETUP_INSTRUCTIONS.md') else ''
 ev = 'docs/evidence/'
 failures = 0
 
@@ -31,6 +32,21 @@ m = re.findall(r'Tests:\s+(\d+) passed', tests)
 check('tests-latest.txt has a passing run', bool(m))
 if m:
     check(f'README states {m[-1]} passed tests', f'{m[-1]} passed' in readme, f'expected "{m[-1]} passed"')
+
+# 1b. SETUP_INSTRUCTIONS.md: the test count, the commands and the files it names, balanced code fences -----------------------
+check('SETUP_INSTRUCTIONS.md exists', bool(setup))
+if m and setup:
+    check(f'SETUP_INSTRUCTIONS.md states {m[-1]} passed tests', f'Tests: {m[-1]} passed' in setup, f'expected "Tests: {m[-1]} passed"')
+check('SETUP_INSTRUCTIONS.md code fences are closed', setup.count('```') % 2 == 0, f'{setup.count(chr(96) * 3)} fences')
+_mk = set(re.findall(r'^([A-Za-z0-9_-]+):', open('Makefile').read(), re.M))
+for t in sorted(set(re.findall(r'^make ([a-z-]+)', setup, re.M))):
+    check(f'SETUP_INSTRUCTIONS.md: make target {t} exists', t in _mk)
+for cmd in sorted(set(re.findall(r'php artisan ([a-z]+:[a-z-]+)', setup))):
+    check(f'SETUP_INSTRUCTIONS.md: artisan command {cmd} exists', cmd in commands if commands else False, 'command list not available (is the stack running?)' if not commands else '')
+for sc in sorted(set(re.findall(r'scripts/([A-Za-z0-9_.-]+\.sh)', setup))):
+    check(f'SETUP_INSTRUCTIONS.md: script scripts/{sc} exists', os.path.exists('scripts/' + sc))
+for n in sorted(set(re.findall(r'`((?:docs/)?[A-Za-z0-9_/-]+\.(?:md|txt|json))`', setup))):
+    check(f'SETUP_INSTRUCTIONS.md: file {n} exists', os.path.exists(n) or os.path.exists(ev + n))
 
 # 2. workload table vs workload-comparison.md --------------------------------------------------------------
 comp = open(ev + 'workload-comparison.md').read()
@@ -101,7 +117,7 @@ for s in sorted(set(re.findall(r'scripts/([A-Za-z0-9_.-]+\.sh)', readme))):
 names = set(re.findall(r'`([A-Za-z0-9_-]+\.(?:md|txt|json))', readme))
 for n in sorted(names):
     check(f'file {n} exists', os.path.exists(ev + n) or os.path.exists(n))
-for f in ('docker-compose.hub.yml', 'Dockerfile', 'AI.md'):
+for f in ('docker-compose.hub.yml', 'Dockerfile', 'AI.md', 'SETUP_INSTRUCTIONS.md'):
     check(f'{f} exists', os.path.exists(f))
 
 # 6. things that must not be left in the README --------------------------------------------------------------------

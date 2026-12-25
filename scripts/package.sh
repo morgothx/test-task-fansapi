@@ -98,6 +98,9 @@ unzip -Z1 "dist/$name.zip" | sort > "$work/list.txt"
   for p in "/vendor/" "/node_modules/" "/.env$" "/notes/" "storage/logs/.*[.]log" "/.git/" "/.idea/"; do printf '  %-18s %s\n' "$p" "$(grep -cE "$p" "$work/list.txt" || true)"; done
   echo; echo "Entry list:"; cat "$work/list.txt"
 } > "$ev/zip-contents.txt"
+for f in README.md SETUP_INSTRUCTIONS.md AI.md composer.lock docker-compose.hub.yml; do
+  grep -qE "^$name/$f$" "$work/list.txt" || fail "the zip does not contain $f"
+done
 for p in "/vendor/" "/node_modules/" "/.env$" "/notes/" "storage/logs/.*[.]log" "/.git/"; do
   grep -qE "$p" "$work/list.txt" && fail "the zip contains an excluded path ($p)"
 done

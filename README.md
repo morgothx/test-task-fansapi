@@ -45,7 +45,7 @@ Cause, reproduced through the real path (Redis queue, Horizon worker, real HTTP 
 
 Full table with attempt outcomes: `docs/evidence/incident-reproduction.md` (broken) and `docs/evidence/incident-reproduction-safe.md` (correct). A completed job is never proof that a profile was refreshed.
 
-Failing-first evidence: the correct-behaviour tests were written before the fix and run against the broken handler (`docs/evidence/protect-red-broken-handler.txt`), then against the fix (`protect-green-safe-handler.txt`). The queue-behaviour tests were run in a separate worktree at the commit that holds only the tests (`queue-red-job-behaviour.txt`: 34 fail, 6 guards pass, each with its reason), then after the implementation (`queue-green-job-behaviour.txt`). Latest full run: `docs/evidence/tests-latest.txt` (426 passed).
+Failing-first evidence: the correct-behaviour tests were written before the fix and run against the broken handler (`docs/evidence/protect-red-broken-handler.txt`), then against the fix (`protect-green-safe-handler.txt`). The queue-behaviour tests were run in a separate worktree at the commit that holds only the tests (`queue-red-job-behaviour.txt`: 34 fail, 6 guards pass, each with its reason), then after the implementation (`queue-green-job-behaviour.txt`). Latest full run: `docs/evidence/tests-latest.txt` (431 passed).
 
 ## 2. Run it
 Needs Docker with Compose. Nothing runs on the host. `make` is a convenience; every target has a plain `docker compose` equivalent.

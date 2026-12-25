@@ -1,11 +1,11 @@
  Container fansapi-redis-1 Running 
  Container fansapi-db-1 Running 
- Container fansapi-db-1 Waiting 
  Container fansapi-redis-1 Waiting 
- Container fansapi-redis-1 Healthy 
+ Container fansapi-db-1 Waiting 
  Container fansapi-db-1 Healthy 
- Container fansapi-app-run-5633319bd5a7 Creating 
- Container fansapi-app-run-5633319bd5a7 Created 
+ Container fansapi-redis-1 Healthy 
+ Container fansapi-app-run-09b4540c0f75 Creating 
+ Container fansapi-app-run-09b4540c0f75 Created 
 
    INFO  Configuration cache cleared successfully.  
 
@@ -15,67 +15,67 @@
   ✓ it cools one account without touching another                        0.02s  
   ✓ it counts the cooling down and rounds up the part of a second        0.01s  
   ✓ it extends a cooling and never shortens it                           0.01s  
-  ✓ it stops cooling on its own and logs the end once, by the first cal… 0.01s  
+  ✓ it stops cooling on its own and logs the end once, by the first cal… 0.02s  
   ✓ it does not log an end for an account that never cooled              0.01s  
   ✓ it logs the start with the account and the length only               0.01s  
-  ✓ it starts a new cooling after an earlier one ended                   0.02s  
+  ✓ it starts a new cooling after an earlier one ended                   0.01s  
 
    PASS  Tests\Feature\AttemptRecordColumnsTest
-  ✓ it stores class, decision, timing, both attempt numbers and the run… 0.38s  
-  ✓ it has the outcomes running and held, and the new failure reasons    0.02s  
-  ✓ it stores a held attempt without a request number or a failure       0.03s  
+  ✓ it stores class, decision, timing, both attempt numbers and the run… 0.47s  
+  ✓ it has the outcomes running and held, and the new failure reasons    0.03s  
+  ✓ it stores a held attempt without a request number or a failure       0.04s  
 
    PASS  Tests\Feature\AttemptRecorderTest
-  ✓ it begins an attempt as a running row with its ready and start time… 0.06s  
-  ✓ it finishes an attempt with class, decision, delay and the time it…  0.05s  
+  ✓ it begins an attempt as a running row with its ready and start time… 0.05s  
+  ✓ it finishes an attempt with class, decision, delay and the time it…  0.04s  
   ✓ it leaves no next ready time when the job is over                    0.04s  
   ✓ it stores a held attempt with its reason, without a request number…  0.03s  
-  ✓ it counts temporary failures and rate-limit releases of a job from…  0.05s  
-  ✓ it closes an attempt left running when the job is delivered again,…  0.04s  
+  ✓ it counts temporary failures and rate-limit releases of a job from…  0.06s  
+  ✓ it closes an attempt left running when the job is delivered again,…  0.08s  
   ✓ it does not close the running row of another job                     0.04s  
-  ✓ it numbers real requests per job, not per delivery                   0.04s  
-  ✓ it knows when the job is ready again from its last row               0.05s  
+  ✓ it numbers real requests per job, not per delivery                   0.05s  
+  ✓ it knows when the job is ready again from its last row               0.04s  
 
    PASS  Tests\Feature\AttemptTimingPrecisionTest
-  ✓ it keeps the microseconds of the ready, start and finish times so t… 0.04s  
+  ✓ it keeps the microseconds of the ready, start and finish times so t… 0.05s  
 
    PASS  Tests\Feature\BrokenHandlerGuardTest
   ✓ it refuses the broken handler when the simulated upstream is off     0.01s  
-  ✓ it allows the broken handler when the simulated upstream is on       0.02s  
+  ✓ it allows the broken handler when the simulated upstream is on       0.01s  
   ✓ it always allows the safe handler                                    0.01s  
 
    PASS  Tests\Feature\BrokenHandlerReproductionTest
   ✓ it old format: stays at 120000 / revision 10, success time advances  0.15s  
   ✓ it new format: likes silently become 0 and revision moves to 11, ma… 0.05s  
+  ✓ it 429, 500 and account_not_found: last valid likes overwritten wit… 0.05s  
   ✓ it 429, 500 and account_not_found: last valid likes overwritten wit… 0.06s  
   ✓ it 429, 500 and account_not_found: last valid likes overwritten wit… 0.05s  
-  ✓ it 429, 500 and account_not_found: last valid likes overwritten wit… 0.05s  
-  ✓ it older revision: revision 10 is accepted after revision 11 and ov… 0.06s  
-  ✓ it slow: job fails, nothing is written, no success recorded (a queu… 0.07s  
+  ✓ it older revision: revision 10 is accepted after revision 11 and ov… 0.07s  
+  ✓ it slow: job fails, nothing is written, no success recorded (a queu… 0.06s  
 
    PASS  Tests\Feature\BrokenResponseHandlerTest
   ✓ it reads likes from the top level only                               0.04s  
-  ✓ it stores 0 likes and the new revision for the new nested format (t… 0.04s  
+  ✓ it stores 0 likes and the new revision for the new nested format (t… 0.03s  
+  ✓ it defaults a missing likes to 0 and leaves the revision alone when… 0.04s  
   ✓ it defaults a missing likes to 0 and leaves the revision alone when… 0.03s  
-  ✓ it defaults a missing likes to 0 and leaves the revision alone when… 0.03s  
-  ✓ it defaults a missing likes to 0 and leaves the revision alone when… 0.03s  
+  ✓ it defaults a missing likes to 0 and leaves the revision alone when… 0.04s  
   ✓ it marks every response it receives as a successful refresh with (2… 0.03s  
   ✓ it marks every response it receives as a successful refresh with (4… 0.03s  
   ✓ it marks every response it receives as a successful refresh with (4… 0.03s  
   ✓ it marks every response it receives as a successful refresh with (5… 0.03s  
   ✓ it stores the revision as received without comparing it to the stor… 0.04s  
-  ✓ it is selected by configuration and bound to the response handler c… 0.02s  
+  ✓ it is selected by configuration and bound to the response handler c… 0.03s  
 
    PASS  Tests\Feature\CorrectBehaviourTest
-  ✓ it keeps the new format likes and revision instead of zeroing them   0.08s  
+  ✓ it keeps the new format likes and revision instead of zeroing them   0.07s  
   ✓ it treats a missing likes field as invalid and keeps the last valid… 0.05s  
   ✓ it stores an explicit zero as a real value                           0.05s  
-  ✓ it does not count a failed response as a success and records the fa… 0.07s  
-  ✓ it does not count a failed response as a success and records the fa… 0.06s  
   ✓ it does not count a failed response as a success and records the fa… 0.05s  
-  ✓ it treats a timeout as a failure with unknown outcome and keeps the… 0.05s  
+  ✓ it does not count a failed response as a success and records the fa… 0.05s  
+  ✓ it does not count a failed response as a success and records the fa… 0.06s  
+  ✓ it treats a timeout as a failure with unknown outcome and keeps the… 0.06s  
   ✓ it discards an older revision that arrives after a newer one         0.07s  
-  ✓ it leaves the same data when the same refresh runs twice and record… 0.05s  
+  ✓ it leaves the same data when the same refresh runs twice and record… 0.06s  
 
    PASS  Tests\Feature\DemoCommandTest
   ✓ it refuses to run when the simulated upstream is switched off        0.04s  
@@ -83,24 +83,24 @@
   ✓ it rejects an unknown case and says which ones exist                 0.03s  
   ✓ it shows the damage when the broken handler turns a new-format answ… 0.06s  
   ✓ it applies the new-format answer with the correct handler and repor… 0.05s  
-  ✓ it runs two refreshes for older_revision and shows the late one bei… 0.07s  
-  ✓ it shows the revision going backwards as damage with the broken han… 0.07s  
-  ✓ it rejects an unknown protection value before changing anything      0.03s  
-  ✓ it dispatches the job with the requested protection mode             0.05s  
+  ✓ it runs two refreshes for older_revision and shows the late one bei… 0.08s  
+  ✓ it shows the revision going backwards as damage with the broken han… 0.08s  
+  ✓ it rejects an unknown protection value before changing anything      0.04s  
+  ✓ it dispatches the job with the requested protection mode             0.07s  
   ✓ it resets to the baseline data and a clean simulator                 0.04s  
 
    PASS  Tests\Feature\DemoToolsGuardTest
-  ✓ it refuses to run, says why and touches nothing with dataset "incid… 0.03s  
-  ✓ it refuses to run, says why and touches nothing with dataset "incid… 0.03s  
   ✓ it refuses to run, says why and touches nothing with dataset "incid… 0.04s  
-  ✓ it refuses to run, says why and touches nothing with dataset "workl… 0.04s  
-  ✓ it refuses to run, says why and touches nothing with dataset "upstr… 0.03s  
+  ✓ it refuses to run, says why and touches nothing with dataset "incid… 0.03s  
+  ✓ it refuses to run, says why and touches nothing with dataset "incid… 0.03s  
+  ✓ it refuses to run, says why and touches nothing with dataset "workl… 0.05s  
+  ✓ it refuses to run, says why and touches nothing with dataset "upstr… 0.04s  
   ✓ it refuses to run, says why and touches nothing with dataset "upstr… 0.03s  
   ✓ it does not clear the simulator state when it is switched off        0.03s  
   ✓ it still runs when the simulator is switched on                      0.04s  
 
    PASS  Tests\Feature\DueProfilesTest
-  ✓ it refreshes a profile with more than 100000 likes once its last at… 0.04s  
+  ✓ it refreshes a profile with more than 100000 likes once its last at… 0.03s  
   ✓ it refreshes a profile with more than 100000 likes once its last at… 0.03s  
   ✓ it refreshes a profile with more than 100000 likes once its last at… 0.03s  
   ✓ it refreshes a profile with more than 100000 likes once its last at… 0.03s  
@@ -111,12 +111,19 @@
   ✓ it refreshes a profile without likes on the 72 hour schedule with (… 0.03s  
   ✓ it refreshes a profile without likes on the 72 hour schedule with (… 0.03s  
   ✓ it refreshes a profile that was never attempted right away           0.03s  
-  ✓ it counts a failed attempt as the last attempt, so a failing profil… 0.05s  
-  ✓ it queues each due profile once, however many times the command run… 0.04s  
+  ✓ it counts a failed attempt as the last attempt, so a failing profil… 0.03s  
+  ✓ it queues each due profile once, however many times the command run… 0.05s  
   ✓ it runs the due check every minute, without overlapping for 5 minut… 0.03s  
 
+   PASS  Tests\Feature\EntrypointAppKeyTest
+  ✓ it reads the key from APP_KEY_FILE when APP_KEY is empty             0.03s  
+  ✓ it prefers an explicit APP_KEY over the file                         0.01s  
+  ✓ it fails in production when there is no key and the file is missing  0.01s  
+  ✓ it fails in production when the key file is empty                    0.02s  
+  ✓ it never prints the key it read                                      0.01s  
+
    PASS  Tests\Feature\EntrypointOptimizeTest
-  ✓ it caches configuration, routes and events when it starts in produc… 0.03s  
+  ✓ it caches configuration, routes and events when it starts in produc… 0.02s  
   ✓ it does not cache anything when it starts in local                   0.01s  
 
    PASS  Tests\Feature\FailureClassifierTest
@@ -127,7 +134,8 @@
   ✓ it classifies every failure reason by what should happen next with…  0.01s  
   ✓ it classifies every failure reason by what should happen next with…  0.01s  
   ✓ it classifies every failure reason by what should happen next with…  0.01s  
-  ✓ it classifies every failure reason by what should happen next with…  0.01s  
+  ✓ it classifies every failure reason by what should happen next with…  0.02s  
+  ✓ it classifies every failure reason by what should happen next with…  0.02s  
   ✓ it classifies every failure reason by what should happen next with…  0.02s  
   ✓ it classifies every failure reason by what should happen next with…  0.01s  
   ✓ it classifies every failure reason by what should happen next with…  0.01s  
@@ -136,41 +144,40 @@
   ✓ it classifies every failure reason by what should happen next with…  0.01s  
   ✓ it classifies every failure reason by what should happen next with…  0.01s  
   ✓ it classifies every failure reason by what should happen next with…  0.01s  
-  ✓ it classifies every failure reason by what should happen next with…  0.02s  
   ✓ it classifies every failure reason by what should happen next with…  0.02s  
   ✓ it classifies every failure reason by what should happen next with…  0.01s  
   ✓ it classifies every failure reason by what should happen next with…  0.01s  
   ✓ it uses the class names that are stored on attempt rows              0.01s  
 
    PASS  Tests\Feature\FakeUpstreamEndpointTest
-  ✓ it serves the scenario set for the account over HTTP with no scenar… 0.09s  
+  ✓ it serves the scenario set for the account over HTTP with no scenar… 0.08s  
   ✓ it answers two accounts independently                                0.03s  
   ✓ it sets and resets scenarios through commands                        0.03s  
-  ✓ it does not set cookies on the simulated upstream                    0.04s  
+  ✓ it does not set cookies on the simulated upstream                    0.02s  
   ✓ it never references a real upstream host in application code         0.03s  
-  ✓ it queues a refresh and sets the scenario with profiles:refresh      0.03s  
-  ✓ it answers 404, not 500, for names that are not account and usernam… 0.03s  
-  ✓ it answers 404, not 500, for names that are not account and usernam… 0.03s  
+  ✓ it queues a refresh and sets the scenario with profiles:refresh      0.04s  
+  ✓ it answers 404, not 500, for names that are not account and usernam… 0.04s  
   ✓ it answers 404, not 500, for names that are not account and usernam… 0.02s  
+  ✓ it answers 404, not 500, for names that are not account and usernam… 0.03s  
   ✓ it answers 404, not 500, for names that are not account and usernam… 0.03s  
   ✓ it answers 404, not 500, for names that are not account and usernam… 0.02s  
 
    PASS  Tests\Feature\FakeUpstreamScenarioTest
   ✓ it serves the old format exactly as the exercise defines it          0.02s  
   ✓ it serves the new format with likes inside profile and revision at…  0.01s  
-  ✓ it answers 429 without Retry-After and with no remaining budget      0.01s  
+  ✓ it answers 429 without Retry-After and with no remaining budget      0.02s  
   ✓ it answers 500 with an empty body                                    0.01s  
   ✓ it answers 404 account_not_found with the FansAPI body               0.01s  
   ✓ it answers 404 without a code for an unknown username                0.01s  
   ✓ it delivers revision 11 first and revision 10 afterwards, with diff… 0.01s  
   ✓ it sends both rate-limit headers and counts them down                0.01s  
   ✓ it keeps accounts independent: one throttled, one healthy            0.01s  
-  ✓ it falls back to the default scenario for an account without one an… 0.01s  
+  ✓ it falls back to the default scenario for an account without one an… 0.02s  
   ✓ it stalls the slow scenario for the configured delay and then answe… 0.01s  
   ✓ it keeps the timeout ordering http < slow delay < job timeout        0.01s  
 
    PASS  Tests\Feature\FakeUpstreamSwitchTest
-  ✓ it answers 404 on a simulated upstream route while the simulator is… 0.05s  
+  ✓ it answers 404 on a simulated upstream route while the simulator is… 0.04s  
   ✓ it serves the simulated upstream route while the simulator is switc… 0.03s  
 
    PASS  Tests\Feature\FoundationTest
@@ -181,52 +188,52 @@
 
    PASS  Tests\Feature\HealthTest
   ✓ it reports ok when postgres and redis answer                         0.03s  
-  ✓ it returns 503 with a generic body when the database is unreachable  0.03s  
+  ✓ it returns 503 with a generic body when the database is unreachable  0.02s  
 
    PASS  Tests\Feature\HoldMiddlewareTest
   ✓ it lists the three hold middleware in order when protection is on,…  0.03s  
   ✓ it releases a job of a cooling account for the rest of the cooling…  0.04s  
   ✓ it releases a job of a cooling account for the rest of the cooling…  0.04s  
   ✓ it lets a job of a healthy account through                           0.03s  
-  ✓ it spreads the return of held jobs after the cooling ends, not all…  0.05s  
-  ✓ it runs the job while holding the run lock and frees it afterwards   0.04s  
+  ✓ it spreads the return of held jobs after the cooling ends, not all…  0.06s  
+  ✓ it runs the job while holding the run lock and frees it afterwards   0.03s  
   ✓ it frees the run lock when the job throws                            0.03s  
-  ✓ it holds a second attempt of a profile that is running, for a rando… 0.05s  
+  ✓ it holds a second attempt of a profile that is running, for a rando… 0.04s  
   ✓ it holds a second attempt of a profile that is running, for a rando… 0.04s  
   ✓ it does not free the run lock of another holder                      0.04s  
   ✓ it keeps the run lock longer than the job timeout and shorter than…  0.03s  
   ✓ it runs a job when the account has a free slot and frees the slot a… 0.04s  
   ✓ it holds a job when the account is at its limit, with a random 1 to… 0.04s  
-  ✓ it holds a job when the account is at its limit, with a random 1 to… 0.04s  
-  ✓ it does not hold a healthy account because another account is full   0.04s  
+  ✓ it holds a job when the account is at its limit, with a random 1 to… 0.05s  
+  ✓ it does not hold a healthy account because another account is full   0.03s  
   ✓ it frees the account slot when the job throws                        0.03s  
 
    PASS  Tests\Feature\HttpProfileUpstreamTest
-  ✓ it returns 4xx and 5xx as ordinary responses, not exceptions with (… 0.02s  
+  ✓ it returns 4xx and 5xx as ordinary responses, not exceptions with (… 0.03s  
   ✓ it returns 4xx and 5xx as ordinary responses, not exceptions with d… 0.01s  
-  ✓ it returns 4xx and 5xx as ordinary responses, not exceptions with (… 0.01s  
+  ✓ it returns 4xx and 5xx as ordinary responses, not exceptions with (… 0.02s  
   ✓ it calls the configured simulated upstream and nothing else          0.01s  
   ✓ it reports no response when the connection times out                 0.01s  
   ✓ it returns a body within the size limit whole and not truncated      0.01s  
   ✓ it flags a body over the size limit as truncated and keeps none of…  0.01s  
   ✓ it rejects on a declared length over the limit without reading the…  0.01s  
-  ✓ it does not follow redirects: a 302 comes back as a plain response…  0.02s  
+  ✓ it does not follow redirects: a 302 comes back as a plain response…  0.01s  
 
    PASS  Tests\Feature\PendingWorkTest
-  ✓ it queues a due profile once: the next scan does not see it again    0.04s  
-  ✓ it marks the profile with the time it was queued                     0.05s  
+  ✓ it queues a due profile once: the next scan does not see it again    0.05s  
+  ✓ it marks the profile with the time it was queued                     0.03s  
   ✓ it leaves a queued profile out even when it is long overdue          0.03s  
-  ✓ it schedules a profile again once the mark is older than the unique… 0.03s  
+  ✓ it schedules a profile again once the mark is older than the unique… 0.04s  
   ✓ it does not mark profiles that are not due                           0.04s  
   ✓ it a repaired profile is not left out of the next scan by an old ma… 0.04s  
 
    PASS  Tests\Feature\ProfileResponseParserTest
+  ✓ it reads likes from the top level and from inside the profile objec… 0.02s  
   ✓ it reads likes from the top level and from inside the profile objec… 0.01s  
   ✓ it reads likes from the top level and from inside the profile objec… 0.01s  
   ✓ it reads likes from the top level and from inside the profile objec… 0.01s  
   ✓ it reads likes from the top level and from inside the profile objec… 0.01s  
-  ✓ it reads likes from the top level and from inside the profile objec… 0.01s  
-  ✓ it accepts an explicit zero                                          0.02s  
+  ✓ it accepts an explicit zero                                          0.01s  
   ✓ it rejects a response when likes is missing                          0.01s  
   ✓ it rejects likes that are not a non-negative integer with dataset "… 0.01s  
   ✓ it rejects likes that are not a non-negative integer with dataset "… 0.01s  
@@ -235,7 +242,7 @@
   ✓ it rejects likes that are not a non-negative integer with dataset "… 0.01s  
   ✓ it rejects likes that are not a non-negative integer with dataset "… 0.01s  
   ✓ it rejects likes that are not a non-negative integer with dataset "… 0.01s  
-  ✓ it rejects likes that are not a non-negative integer with dataset "… 0.02s  
+  ✓ it rejects likes that are not a non-negative integer with dataset "… 0.01s  
   ✓ it rejects likes that are not a non-negative integer with dataset "… 0.01s  
   ✓ it rejects likes that are not a non-negative integer with dataset "… 0.01s  
   ✓ it rejects likes that are not a non-negative integer with dataset "… 0.01s  
@@ -251,14 +258,14 @@
   ✓ it rejects a revision that is missing or not a non-negative integer… 0.01s  
   ✓ it rejects a revision that is missing or not a non-negative integer… 0.01s  
   ✓ it rejects a revision that is missing or not a non-negative integer… 0.01s  
-  ✓ it rejects a revision that is missing or not a non-negative integer… 0.01s  
+  ✓ it rejects a revision that is missing or not a non-negative integer… 0.02s  
   ✓ it rejects bodies that are not a JSON object with dataset "empty"    0.01s  
   ✓ it rejects bodies that are not a JSON object with dataset "malforme… 0.01s  
   ✓ it rejects bodies that are not a JSON object with dataset "text"     0.01s  
   ✓ it rejects bodies that are not a JSON object with dataset "list"     0.01s  
   ✓ it rejects bodies that are not a JSON object with dataset "number"   0.01s  
-  ✓ it rejects bodies that are not a JSON object with dataset "null"     0.01s  
-  ✓ it rejects bodies that are not a JSON object with dataset "empty li… 0.02s  
+  ✓ it rejects bodies that are not a JSON object with dataset "null"     0.02s  
+  ✓ it rejects bodies that are not a JSON object with dataset "empty li… 0.01s  
   ✓ it keeps only whitelisted public fields and drops everything else    0.01s  
   ✓ it reads the public fields from the top level when there is no prof… 0.01s  
   ✓ it truncates long text to the configured caps                        0.01s  
@@ -266,80 +273,80 @@
    PASS  Tests\Feature\ProfileTest
   ✓ it rejects a second profile with the same username and keeps exactl… 0.06s  
   ✓ it stores last attempt and last success as separate values           0.03s  
-  ✓ it creates the baseline profile repeatably at 120000 likes and revi… 0.04s  
+  ✓ it creates the baseline profile repeatably at 120000 likes and revi… 0.05s  
   ✓ it clears failure bookkeeping and stored details when the baseline…  0.04s  
 
    PASS  Tests\Feature\ProfileWriterTest
   ✓ it applies likes, revision and fields in one write when the revisio… 0.03s  
   ✓ it accepts the first response of a profile that has no stored revis… 0.03s  
-  ✓ it ends at the highest revision whichever order the responses arriv… 0.03s  
   ✓ it ends at the highest revision whichever order the responses arriv… 0.04s  
-  ✓ it ends at the highest revision whichever order the responses arriv… 0.05s  
+  ✓ it ends at the highest revision whichever order the responses arriv… 0.04s  
+  ✓ it ends at the highest revision whichever order the responses arriv… 0.03s  
   ✓ it discards a lower revision, changes nothing and reports both revi… 0.03s  
-  ✓ it confirms an equal revision by moving only the last success time   0.03s  
-  ✓ it records a failure without touching likes, revision, details or t… 0.03s  
+  ✓ it confirms an equal revision by moving only the last success time   0.04s  
+  ✓ it records a failure without touching likes, revision, details or t… 0.04s  
   ✓ it leaves the failure values alone when a later response is applied  0.03s  
 
    PASS  Tests\Feature\ProfilesPageTest
-  ✓ it answers 404 when the simulated upstream is off with dataset "lis… 0.04s  
+  ✓ it answers 404 when the simulated upstream is off with dataset "lis… 0.03s  
   ✓ it answers 404 when the simulated upstream is off with dataset "sea… 0.03s  
   ✓ it answers 404 when the simulated upstream is off with dataset "det… 0.03s  
   ✓ it lists the profiles with their data and the last failure           0.03s  
   ✓ it searches by username or account through Scout and leaves the oth… 0.05s  
   ✓ it treats a search term as text, not as a pattern                    0.03s  
-  ✓ it refuses a search term over 64 characters                          0.32s  
+  ✓ it refuses a search term over 64 characters                          0.40s  
   ✓ it escapes what it prints                                            0.03s  
   ✓ it pages the list                                                    0.05s  
   ✓ it sets no cookie and starts no session                              0.03s  
   ✓ it shows the last 10 attempts of one profile, newest first           0.04s  
-  ✓ it answers 404 for a profile that does not exist                     0.04s  
+  ✓ it answers 404 for a profile that does not exist                     0.03s  
 
    PASS  Tests\Feature\QueueBehaviourTest
-  ✓ it releases a 429 that announces Retry-After for at least that long… 0.06s  
   ✓ it releases a 429 that announces Retry-After for at least that long… 0.07s  
+  ✓ it releases a 429 that announces Retry-After for at least that long… 0.06s  
   ✓ it bounds a huge Retry-After by the configured maximum               0.05s  
   ✓ it understands Retry-After given as an HTTP date                     0.05s  
   ✓ it ignores an unusable Retry-After and releases within the random r… 0.05s  
-  ✓ it ignores an unusable Retry-After and releases within the random r… 0.06s  
   ✓ it ignores an unusable Retry-After and releases within the random r… 0.05s  
-  ✓ it releases a 429 without Retry-After within the configured range w… 0.06s  
+  ✓ it ignores an unusable Retry-After and releases within the random r… 0.05s  
   ✓ it releases a 429 without Retry-After within the configured range w… 0.05s  
-  ✓ it ends the job with its own reason when the rate-limit releases ar… 0.13s  
-  ✓ it does not spend the temporary budget on rate limits                0.15s  
-  ✓ it retries a temporary failure after a jittered, doubling, bounded…  0.07s  
+  ✓ it releases a 429 without Retry-After within the configured range w… 0.05s  
+  ✓ it ends the job with its own reason when the rate-limit releases ar… 0.15s  
+  ✓ it does not spend the temporary budget on rate limits                0.13s  
+  ✓ it retries a temporary failure after a jittered, doubling, bounded…  0.09s  
   ✓ it retries a temporary failure after a jittered, doubling, bounded…  0.08s  
   ✓ it ends the job as failed on the fourth temporary failure, keeping…  0.09s  
   ✓ it treats a missing response (timeout) as a temporary failure        0.07s  
   ✓ it records the success of a retry after an earlier failure and keep… 0.07s  
-  ✓ it lets an older answer that arrives through a retry change nothing  0.07s  
-  ✓ it never retries a permanent failure with dataset "account not foun… 0.05s  
-  ✓ it never retries a permanent failure with dataset "malformed body"   0.06s  
-  ✓ it never retries a permanent failure with dataset "forbidden"        0.05s  
+  ✓ it lets an older answer that arrives through a retry change nothing  0.06s  
+  ✓ it never retries a permanent failure with dataset "account not foun… 0.06s  
+  ✓ it never retries a permanent failure with dataset "malformed body"   0.07s  
+  ✓ it never retries a permanent failure with dataset "forbidden"        0.06s  
   ✓ it sends no request for an account that is cooling and puts its job… 0.06s  
-  ✓ it keeps refreshing a healthy account while another account cools    0.07s  
-  ✓ it resumes an account on its own once the cooling is over, spreadin… 0.07s  
-  ✓ it holds a job when its account is at its concurrency limit and sen… 0.04s  
+  ✓ it keeps refreshing a healthy account while another account cools    0.08s  
+  ✓ it resumes an account on its own once the cooling is over, spreadin… 0.08s  
+  ✓ it holds a job when its account is at its concurrency limit and sen… 0.05s  
   ✓ it keeps the per-account limit below the number of worker processes… 0.04s  
-  ✓ it does not run a second attempt of a profile while one is running,… 0.11s  
+  ✓ it does not run a second attempt of a profile while one is running,… 0.10s  
   ✓ it counts an attempt left running by a dead worker as a lost tempor… 0.05s  
-  ✓ it ends the job without a request when a lost attempt spends the la… 0.05s  
+  ✓ it ends the job without a request when a lost attempt spends the la… 0.07s  
   ✓ it writes a running row before the request and closes it afterwards  0.06s  
-  ✓ it stores when the job was ready and when it started, so waiting ti… 0.06s  
+  ✓ it stores when the job was ready and when it started, so waiting ti… 0.09s  
   ✓ it stores the queue delivery number and the real request number apa… 0.07s  
-  ✓ it gives every job a maximum pending time counted from its dispatch  0.03s  
+  ✓ it gives every job a maximum pending time counted from its dispatch  0.04s  
   ✓ it records pending_time_exceeded when the queue fails the job for w… 0.05s  
   ✓ it does not record a second reason when the job already gave up on…  0.06s  
   ✓ it logs account, profile, job, both attempt numbers, class, decisio… 0.05s  
   ✓ it keeps one attempt and no holds when protection is off, and still… 0.05s  
-  ✓ it keeps a job dispatched with protection off behaving as off after… 0.05s  
-  ✓ it keeps a job dispatched with protection on behaving as on after t… 0.05s  
-  ✓ it stores the workload run on every row the job writes, held or not  0.05s  
-  ✓ it raises the failure when a job that cannot be put back runs witho… 0.05s  
+  ✓ it keeps a job dispatched with protection off behaving as off after… 0.06s  
+  ✓ it keeps a job dispatched with protection on behaving as on after t… 0.06s  
+  ✓ it stores the workload run on every row the job writes, held or not  0.06s  
+  ✓ it raises the failure when a job that cannot be put back runs witho… 0.06s  
 
    PASS  Tests\Feature\QueueProtectionTest
   ✓ it uses protection on when the setting is absent                     0.03s  
   ✓ it reads protection off                                              0.01s  
-  ✓ it refuses an unknown value and names the setting                    0.01s  
+  ✓ it refuses an unknown value and names the setting                    0.02s  
   ✓ it refuses to dispatch a refresh job while the setting holds an unk… 0.01s  
 
    PASS  Tests\Feature\QueueTimingsTest
@@ -347,109 +354,109 @@
   ✓ it names the values that break the order with dataset "http timeout… 0.01s  
   ✓ it names the values that break the order with dataset "job timeout…  0.01s  
   ✓ it names the values that break the order with dataset "supervisor t… 0.01s  
-  ✓ it names the values that break the order with dataset "slot not abo… 0.01s  
+  ✓ it names the values that break the order with dataset "slot not abo… 0.02s  
   ✓ it names the values that break the order with dataset "slot not bel… 0.01s  
-  ✓ it names the values that break the order with dataset "account limi… 0.01s  
+  ✓ it names the values that break the order with dataset "account limi… 0.02s  
   ✓ it reads the timeout the job itself declares, not only the setting   0.01s  
   ✓ it compares against the smallest worker count of every Horizon envi… 0.01s  
   ✓ it requires the process-control extension, which the job timeout re… 0.01s  
-  ✓ it prints the values and succeeds when the order holds               0.03s  
+  ✓ it prints the values and succeeds when the order holds               0.02s  
   ✓ it fails and names the broken rule when the order is wrong           0.01s  
 
    PASS  Tests\Feature\RefreshJobLoggingTest
-  ✓ it writes every job log line with account, profile, job id and atte… 0.06s  
+  ✓ it writes every job log line with account, profile, job id and atte… 0.05s  
   ✓ it logs the http status and both rate-limit values of the attempt    0.05s  
-  ✓ it logs an unknown outcome, fails the job and leaves stored data un… 0.05s  
+  ✓ it logs an unknown outcome, fails the job and leaves stored data un… 0.06s  
   ✓ it never writes response bodies or other payload content to the log… 0.05s  
-  ✓ it clears the log context when the job ends                          0.04s  
-  ✓ it records an attempt row with the handler class and the http statu… 0.05s  
+  ✓ it clears the log context when the job ends                          0.05s  
+  ✓ it records an attempt row with the handler class and the http statu… 0.06s  
 
    PASS  Tests\Feature\RefreshProfileJobTest
-  ✓ it ends the job as failed with the reason code when the upstream an… 0.05s  
-  ✓ it completes the job without touching success or failure fields whe… 0.06s  
+  ✓ it ends the job as failed with the reason code when the upstream an… 0.06s  
+  ✓ it completes the job without touching success or failure fields whe… 0.05s  
   ✓ it moves last success on a confirmation and leaves an earlier failu… 0.05s  
-  ✓ it never writes response body content to the logs with dataset "val… 0.04s  
-  ✓ it never writes response body content to the logs with dataset "inv… 0.04s  
-  ✓ it never writes response body content to the logs with dataset "err… 0.05s  
+  ✓ it never writes response body content to the logs with dataset "val… 0.05s  
+  ✓ it never writes response body content to the logs with dataset "inv… 0.05s  
+  ✓ it never writes response body content to the logs with dataset "err… 0.06s  
   ✓ it queues one job per profile however many times it is dispatched    0.04s  
-  ✓ it keeps the unique lock longer than the job timeout so a dead work… 0.03s  
-  ✓ it queues one job per profile on a real Redis lock                   0.03s  
+  ✓ it keeps the unique lock longer than the job timeout so a dead work… 0.04s  
+  ✓ it queues one job per profile on a real Redis lock                   0.04s  
   ✓ it records a replay of a job whose write was already committed as a… 0.06s  
 
    PASS  Tests\Feature\RepairProfilesTest
-  ✓ it shows why a repair is needed: a correct refresh after the damage… 0.05s  
-  ✓ it repairs a profile damaged by the new format: revision cleared, f… 0.07s  
+  ✓ it shows why a repair is needed: a correct refresh after the damage… 0.07s  
+  ✓ it repairs a profile damaged by the new format: revision cleared, f… 0.06s  
   ✓ it puts the revision back to the last one the correct handler appli… 0.06s  
   ✓ it leaves the revision alone when the damaging response carried non… 0.06s  
-  ✓ it with --dry-run lists the profiles and changes and queues nothing  0.06s  
-  ✓ it does not touch a profile whose last change came from a correct r… 0.08s  
-  ✓ it does not touch damage older than --since                          0.07s  
-  ✓ it needs --since: it will not guess where the incident began         0.05s  
+  ✓ it with --dry-run lists the profiles and changes and queues nothing  0.07s  
+  ✓ it does not touch a profile whose last change came from a correct r… 0.05s  
+  ✓ it does not touch damage older than --since                          0.05s  
+  ✓ it needs --since: it will not guess where the incident began         0.03s  
 
    PASS  Tests\Feature\ReplayAfterWriteTest
-  ✓ it leaves the stored data as it was when the same job runs again af… 0.10s  
+  ✓ it leaves the stored data as it was when the same job runs again af… 0.07s  
   ✓ it moves only the success time on a replay                           0.07s  
-  ✓ it refuses to run on the sync driver, which cannot push a payload a… 0.03s  
+  ✓ it refuses to run on the sync driver, which cannot push a payload a… 0.05s  
 
    PASS  Tests\Feature\RetryAfterTest
-  ✓ it reads a number of seconds with dataset "plain"                    0.01s  
+  ✓ it reads a number of seconds with dataset "plain"                    0.02s  
   ✓ it reads a number of seconds with dataset "with spaces"              0.01s  
   ✓ it reads a number of seconds with dataset "zero"                     0.01s  
   ✓ it reads a number of seconds with dataset "huge is clamped, not ove… 0.01s  
   ✓ it reads an HTTP date as the seconds left until it with dataset "te… 0.01s  
-  ✓ it reads an HTTP date as the seconds left until it with dataset "a…  0.02s  
+  ✓ it reads an HTTP date as the seconds left until it with dataset "a…  0.01s  
   ✓ it reads an HTTP date as the seconds left until it with dataset "no… 0.01s  
   ✓ it reads an HTTP date as the seconds left until it with dataset "in… 0.01s  
-  ✓ it returns nothing for a header that cannot be used with dataset "a… 0.02s  
-  ✓ it returns nothing for a header that cannot be used with dataset "e… 0.02s  
-  ✓ it returns nothing for a header that cannot be used with dataset "b… 0.02s  
-  ✓ it returns nothing for a header that cannot be used with dataset "n… 0.02s  
-  ✓ it returns nothing for a header that cannot be used with dataset "f… 0.03s  
-  ✓ it returns nothing for a header that cannot be used with dataset "g… 0.02s  
-  ✓ it returns nothing for a header that cannot be used with dataset "a… 0.03s  
-  ✓ it returns nothing for a header that cannot be used with dataset "a… 0.02s  
+  ✓ it returns nothing for a header that cannot be used with dataset "a… 0.01s  
+  ✓ it returns nothing for a header that cannot be used with dataset "e… 0.01s  
+  ✓ it returns nothing for a header that cannot be used with dataset "b… 0.01s  
+  ✓ it returns nothing for a header that cannot be used with dataset "n… 0.01s  
+  ✓ it returns nothing for a header that cannot be used with dataset "f… 0.01s  
+  ✓ it returns nothing for a header that cannot be used with dataset "g… 0.01s  
+  ✓ it returns nothing for a header that cannot be used with dataset "a… 0.01s  
+  ✓ it returns nothing for a header that cannot be used with dataset "a… 0.01s  
 
    PASS  Tests\Feature\RetryBudgetsTest
-  ✓ it derives the longest pending time from the budgets of the default… 0.02s  
-  ✓ it recomputes the pending time when a budget changes with dataset "… 0.02s  
+  ✓ it derives the longest pending time from the budgets of the default… 0.03s  
+  ✓ it recomputes the pending time when a budget changes with dataset "… 0.01s  
+  ✓ it recomputes the pending time when a budget changes with dataset "… 0.01s  
   ✓ it recomputes the pending time when a budget changes with dataset "… 0.01s  
   ✓ it recomputes the pending time when a budget changes with dataset "… 0.02s  
-  ✓ it recomputes the pending time when a budget changes with dataset "… 0.01s  
   ✓ it recomputes the pending time when a budget changes with dataset "… 0.01s  
   ✓ it gives the refresh job a unique-lock lifetime longer than its lon… 0.01s  
 
    PASS  Tests\Feature\RetryPolicyTest
   ✓ it gives up at once on a permanent failure, keeping its reason       0.01s  
-  ✓ it retries a temporary failure with a delay in the upper half of th… 0.01s  
-  ✓ it retries a temporary failure with a delay in the upper half of th… 0.01s  
-  ✓ it retries a temporary failure with a delay in the upper half of th… 0.01s  
-  ✓ it retries a temporary failure with a delay in the upper half of th… 0.01s  
+  ✓ it retries a temporary failure with a delay in the upper half of th… 0.02s  
   ✓ it retries a temporary failure with a delay in the upper half of th… 0.02s  
   ✓ it retries a temporary failure with a delay in the upper half of th… 0.01s  
+  ✓ it retries a temporary failure with a delay in the upper half of th… 0.01s  
+  ✓ it retries a temporary failure with a delay in the upper half of th… 0.01s  
+  ✓ it retries a temporary failure with a delay in the upper half of th… 0.01s  
   ✓ it holds the retry delay at the configured maximum with (0.0, 3)     0.01s  
-  ✓ it holds the retry delay at the configured maximum with (1.0, 5)     0.02s  
+  ✓ it holds the retry delay at the configured maximum with (1.0, 5)     0.01s  
   ✓ it gives up on the fourth temporary failure and keeps the failure r… 0.01s  
   ✓ it follows a changed temporary budget                                0.01s  
-  ✓ it releases a rate-limited attempt for the announced time plus a sp… 0.01s  
+  ✓ it releases a rate-limited attempt for the announced time plus a sp… 0.02s  
   ✓ it releases a rate-limited attempt for the announced time plus a sp… 0.01s  
   ✓ it releases a rate-limited attempt for the announced time plus a sp… 0.02s  
-  ✓ it releases a rate-limited attempt for the announced time plus a sp… 0.03s  
-  ✓ it releases a rate-limited attempt for the announced time plus a sp… 0.02s  
+  ✓ it releases a rate-limited attempt for the announced time plus a sp… 0.01s  
+  ✓ it releases a rate-limited attempt for the announced time plus a sp… 0.01s  
   ✓ it releases a rate-limited attempt without a usable header within t… 0.01s  
   ✓ it releases a rate-limited attempt without a usable header within t… 0.01s  
   ✓ it releases a rate-limited attempt without a usable header within t… 0.01s  
   ✓ it gives up with its own reason when the rate-limit releases are sp… 0.01s  
   ✓ it does not let rate-limit releases and temporary failures share a…  0.01s  
   ✓ it gives up on everything when protection is off with (App\Queue\Fa… 0.01s  
-  ✓ it gives up on everything when protection is off with (App\Queue\Fa… 0.02s  
   ✓ it gives up on everything when protection is off with (App\Queue\Fa… 0.01s  
+  ✓ it gives up on everything when protection is off with (App\Queue\Fa… 0.02s  
   ✓ it names the decisions that are stored on attempt rows               0.01s  
 
    PASS  Tests\Feature\ReviewHardeningTest
   ✓ it refuses to lazy-load a relation outside production                0.04s  
   ✓ it ignores mass-assigned keys that are not data fields               0.02s  
   ✓ it ignores mass-assigned keys of an attempt that are not its own co… 0.03s  
-  ✓ it indexes the attempts by profile                                   0.04s  
+  ✓ it indexes the attempts by profile                                   0.05s  
 
    PASS  Tests\Feature\SystemRandomnessTest
   ✓ it is the default random source                                      0.01s  
@@ -461,67 +468,67 @@
   ✓ it keeps the existing profile and its data when the username is tra… 0.03s  
   ✓ it ends with exactly one profile when the same username is tracked…  0.03s  
   ✓ it reports created and already-existing profiles from the command    0.03s  
+  ✓ it rejects an account or username that is not the expected shape an… 0.03s  
+  ✓ it rejects an account or username that is not the expected shape an… 0.03s  
+  ✓ it rejects an account or username that is not the expected shape an… 0.03s  
   ✓ it rejects an account or username that is not the expected shape an… 0.04s  
   ✓ it rejects an account or username that is not the expected shape an… 0.03s  
-  ✓ it rejects an account or username that is not the expected shape an… 0.04s  
   ✓ it rejects an account or username that is not the expected shape an… 0.03s  
-  ✓ it rejects an account or username that is not the expected shape an… 0.03s  
-  ✓ it rejects an account or username that is not the expected shape an… 0.03s  
-  ✓ it accepts usernames and accounts of the expected shape              0.04s  
+  ✓ it accepts usernames and accounts of the expected shape              0.03s  
 
    PASS  Tests\Feature\UnexpectedErrorTest
   ✓ it drops the job quietly when its profile no longer exists           0.04s  
   ✓ it closes the running attempt as unexpected_error and lets the exce… 0.04s  
-  ✓ it does not log the exception message of an unexpected error         0.05s  
+  ✓ it does not log the exception message of an unexpected error         0.04s  
   ✓ it gives up after three unexpected exceptions, not after the pendin… 0.03s  
   ✓ it waits between the tries of an unexpected error, with a spread     0.03s  
   ✓ it ends a job that failed on an unexpected error with that reason,…  0.05s  
   ✓ it records unexpected_error even when no attempt row exists yet      0.04s  
   ✓ it leaves the sync-driver failure of an already recorded attempt al… 0.04s  
-  ✓ it does not report a deliberate give-up as an application exception  0.04s  
+  ✓ it does not report a deliberate give-up as an application exception  0.03s  
   ✓ it closes only the attempts of the job that failed, not those of an… 0.05s  
 
    PASS  Tests\Feature\WorkloadMetricsTest
   ✓ it counts upstream attempts and held attempts apart                  0.06s  
   ✓ it counts recorded successes and refreshes that hold the expected d… 0.07s  
-  ✓ it says the attempts per success cannot be computed when there is n… 0.06s  
-  ✓ it measures the wait of every attempt from its ready time to its st… 0.05s  
-  ✓ it finds the peak number of attempts running at once for an account  0.05s  
-  ✓ it reports the drain time and how long the burst account took to re… 0.07s  
-  ✓ it lists a job that never finished as unfinished and gives the age…  0.06s  
+  ✓ it says the attempts per success cannot be computed when there is n… 0.05s  
+  ✓ it measures the wait of every attempt from its ready time to its st… 0.06s  
+  ✓ it finds the peak number of attempts running at once for an account  0.06s  
+  ✓ it reports the drain time and how long the burst account took to re… 0.05s  
+  ✓ it lists a job that never finished as unfinished and gives the age…  0.07s  
   ✓ it does not read the rows of another run                             0.06s  
   ✓ it counts profiles whose stored data is neither the baseline nor th… 0.06s  
-  ✓ it reconciles the attempt rows with what the upstream says it sent,… 0.07s  
-  ✓ it returns the ordered trail of one profile for the report           0.05s  
-  ✓ it reports the handler and protection mode that the attempts of the… 0.09s  
+  ✓ it reconciles the attempt rows with what the upstream says it sent,… 0.06s  
+  ✓ it returns the ordered trail of one profile for the report           0.04s  
+  ✓ it reports the handler and protection mode that the attempts of the… 0.04s  
   ✓ it gives no recovery time when every job finished before the limit…  0.06s  
-  ✓ it adds up the worker time used by the attempts of an account        0.05s  
-  ✓ it splits the recovery of the burst account into the delay still ru… 0.05s  
+  ✓ it adds up the worker time used by the attempts of an account        0.06s  
+  ✓ it splits the recovery of the burst account into the delay still ru… 0.07s  
 
    PASS  Tests\Feature\WorkloadReportTest
   ✓ it writes the header with date, handler and mode seen in the attemp… 0.03s  
   ✓ it shows every figure the requirement names, per account and in tot… 0.01s  
-  ✓ it says "not computable" instead of a number when there is no succe… 0.02s  
+  ✓ it says "not computable" instead of a number when there is no succe… 0.01s  
   ✓ it flags a difference between the attempt rows and the upstream cou… 0.01s  
-  ✓ it explains the waits and breaks the recovery down                   0.01s  
-  ✓ it prints the ordered trail of a throttled profile                   0.02s  
+  ✓ it explains the waits and breaks the recovery down                   0.02s  
+  ✓ it prints the ordered trail of a throttled profile                   0.01s  
   ✓ it puts the two runs side by side                                    0.01s  
   ✓ it writes the comparison file from two data files                    0.01s  
   ✓ it needs at least two runs                                           0.01s  
-  ✓ it stops when a data file is missing                                 0.02s  
+  ✓ it stops when a data file is missing                                 0.01s  
 
    PASS  Tests\Feature\WorkloadSetupTest
-  ✓ it creates both accounts at the known starting data                  0.06s  
+  ✓ it creates both accounts at the known starting data                  0.07s  
   ✓ it puts a profile that an earlier run damaged back to the baseline…  0.05s  
-  ✓ it clears the upstream scenarios and counters and the cooling, slot… 0.04s  
-  ✓ it refuses to start while the queue holds any job, and names the co… 0.04s  
+  ✓ it clears the upstream scenarios and counters and the cooling, slot… 0.08s  
+  ✓ it refuses to start while the queue holds any job, and names the co… 0.06s  
 
    PASS  Tests\Feature\WorkloadUpstreamTest
-  ✓ it announces how long to wait in the retry-after scenario, and does… 0.01s  
+  ✓ it announces how long to wait in the retry-after scenario, and does… 0.03s  
   ✓ it serves the baseline fixture to workload profiles and still refus… 0.01s  
-  ✓ it delays only rate-limited responses and only when a delay is conf… 0.07s  
-  ✓ it counts responses per account and status, and clears the counters  0.01s  
+  ✓ it delays only rate-limited responses and only when a delay is conf… 0.08s  
+  ✓ it counts responses per account and status, and clears the counters  0.02s  
 
-  Tests:    426 passed (1177 assertions)
-  Duration: 14.84s
+  Tests:    431 passed (1185 assertions)
+  Duration: 15.25s
 
