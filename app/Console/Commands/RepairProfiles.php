@@ -19,9 +19,10 @@ use Throwable;
  * last one the correct handler applied (none if there never was one) and queues a fresh refresh.
  *
  * A 429, a 500 or a 404 also zeroed the likes, but those responses carried no revision, so the revision is left alone.
- * Nothing is repaired without --since: the command will not guess where the incident began.
+ * Nothing is repaired without --since: the command will not guess where the incident began. --account limits the
+ * repair to one account, which is how a repair can be done in steps and checked after the first one.
  */
-#[Signature('profiles:repair {--since= : When the incident began (e.g. "2026-12-24 09:30"); only damage from then on is repaired} {--dry-run : List the profiles and change nothing}')]
+#[Signature('profiles:repair {--since= : When the incident began (e.g. "2026-12-24 09:30"); only damage from then on is repaired} {--account= : Repair only the profiles of this account, so a repair can start with one account} {--dry-run : List the profiles and change nothing}')]
 #[Description('Repair profiles whose data was overwritten by the broken handler and queue a fresh refresh for each')]
 class RepairProfiles extends Command
 {
@@ -34,10 +35,18 @@ class RepairProfiles extends Command
             return self::FAILURE;
         }
 
+        $account = $this->option('account');
+        if ($account !== null && (! is_string($account) || preg_match('/\A[A-Za-z0-9_-]{1,64}\z/', $account) !== 1)) {
+            $this->error('--account must be an account name: letters, digits, "_" and "-", up to 64 characters.');
+
+            return self::FAILURE;
+        }
+
         $dryRun = (bool) $this->option('dry-run');
         $repaired = 0;
 
         Profile::query()
+            ->when($account !== null, fn ($query) => $query->where('account', $account))
             ->whereIn('id', RefreshAttempt::query()->where('outcome', RefreshOutcome::MarkedSuccess->value)->where('started_at', '>=', $since)->select('profile_id'))
             ->chunkById(200, function ($profiles) use ($since, $dryRun, &$repaired) {
                 foreach ($profiles as $profile) {

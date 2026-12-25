@@ -119,3 +119,40 @@ it('needs --since: it will not guess where the incident began', function () {
     $this->artisan('profiles:repair')->expectsOutputToContain('--since')->assertFailed();
     $this->artisan('profiles:repair', ['--since' => 'not a date'])->expectsOutputToContain('--since')->assertFailed();
 });
+
+it('with --account repairs that account only, so a repair can start with one account', function () {
+    $other = Profile::factory()->create(['account' => 'acct_other', 'username' => 'other_creator', 'likes' => 50000, 'revision' => 10]);
+    refreshWith('broken', Scenario::NewFormat, $this->profile);
+    refreshWith('broken', Scenario::RateLimited, $other);
+    Queue::fake();
+
+    $this->artisan('profiles:repair', ['--since' => $this->since, '--account' => 'acct_demo'])->assertSuccessful();
+
+    expect($this->profile->fresh()->revision)->toBeNull()
+        ->and($other->fresh()->likes)->toBe(0)
+        ->and($other->fresh()->refresh_queued_at)->toBeNull();
+    Queue::assertPushed(RefreshProfileJob::class, 1);
+    Queue::assertPushed(RefreshProfileJob::class, fn ($job) => $job->profileId === $this->profile->id);
+});
+
+it('with --account and --dry-run lists only that account and changes nothing', function () {
+    $other = Profile::factory()->create(['account' => 'acct_other', 'username' => 'other_creator', 'likes' => 50000, 'revision' => 10]);
+    refreshWith('broken', Scenario::NewFormat, $this->profile);
+    refreshWith('broken', Scenario::RateLimited, $other);
+    Queue::fake();
+
+    $this->artisan('profiles:repair', ['--since' => $this->since, '--account' => 'acct_other', '--dry-run' => true])
+        ->expectsOutputToContain('other_creator')
+        ->doesntExpectOutputToContain('madison420ivy')
+        ->expectsOutputToContain('1 profile(s) would be repaired')
+        ->assertSuccessful();
+
+    expect($other->fresh()->likes)->toBe(0);
+    Queue::assertNothingPushed();
+});
+
+it('refuses an --account that is not shaped like an account', function () {
+    $this->artisan('profiles:repair', ['--since' => $this->since, '--account' => 'acct demo; drop'])
+        ->expectsOutputToContain('--account')
+        ->assertFailed();
+});

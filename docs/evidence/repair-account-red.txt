@@ -1,0 +1,71 @@
+
+   FAIL  Tests\Feature\RepairProfilesTest
+  ✓ it shows why a repair is needed: a correct refresh after the damage… 0.64s  
+  ✓ it repairs a profile damaged by the new format: revision cleared, f… 0.07s  
+  ✓ it puts the revision back to the last one the correct handler appli… 0.08s  
+  ✓ it leaves the revision alone when the damaging response carried non… 0.05s  
+  ✓ it with --dry-run lists the profiles and changes and queues nothing  0.07s  
+  ✓ it does not touch a profile whose last change came from a correct r… 0.05s  
+  ✓ it does not touch damage older than --since                          0.07s  
+  ✓ it needs --since: it will not guess where the incident began         0.04s  
+  ⨯ it with --account repairs that account only, so a repair can start…  0.07s  
+  ⨯ it with --account and --dry-run lists only that account and changes… 0.05s  
+  ⨯ it refuses an --account that is not shaped like an account           0.04s  
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\RepairProfilesTest > it wit…  InvalidOptionException   
+  The "--account" option does not exist.
+
+  at vendor/symfony/console/Input/ArrayInput.php:215
+    211▕     private function addLongOption(string $name, mixed $value): void
+    212▕     {
+    213▕         if (!$this->definition->hasOption($name)) {
+    214▕             if (!$this->definition->hasNegation($name)) {
+  ➜ 215▕                 throw new InvalidOptionException(\sprintf('The "--%s" option does not exist.', $name));
+    216▕             }
+    217▕ 
+    218▕             $optionName = $this->definition->negationToName($name);
+    219▕             $this->options[$optionName] = false;
+
+      +10 vendor frames 
+  11  tests/Feature/RepairProfilesTest.php:129
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\RepairProfilesTest > it wit…  InvalidOptionException   
+  The "--account" option does not exist.
+
+  at vendor/symfony/console/Input/ArrayInput.php:215
+    211▕     private function addLongOption(string $name, mixed $value): void
+    212▕     {
+    213▕         if (!$this->definition->hasOption($name)) {
+    214▕             if (!$this->definition->hasNegation($name)) {
+  ➜ 215▕                 throw new InvalidOptionException(\sprintf('The "--%s" option does not exist.', $name));
+    216▕             }
+    217▕ 
+    218▕             $optionName = $this->definition->negationToName($name);
+    219▕             $this->options[$optionName] = false;
+
+      +10 vendor frames 
+  11  tests/Feature/RepairProfilesTest.php:148
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\RepairProfilesTest > it ref…  InvalidOptionException   
+  The "--account" option does not exist.
+
+  at vendor/symfony/console/Input/ArrayInput.php:215
+    211▕     private function addLongOption(string $name, mixed $value): void
+    212▕     {
+    213▕         if (!$this->definition->hasOption($name)) {
+    214▕             if (!$this->definition->hasNegation($name)) {
+  ➜ 215▕                 throw new InvalidOptionException(\sprintf('The "--%s" option does not exist.', $name));
+    216▕             }
+    217▕ 
+    218▕             $optionName = $this->definition->negationToName($name);
+    219▕             $this->options[$optionName] = false;
+
+      +10 vendor frames 
+  11  tests/Feature/RepairProfilesTest.php:157
+
+
+  Tests:    3 failed, 8 passed (30 assertions)
+  Duration: 1.47s
+
