@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\RequiresFakeUpstream;
 use App\FakeUpstream\Scenario;
 use App\FakeUpstream\ScenarioStore;
 use App\Jobs\RefreshProfileJob;
@@ -24,6 +25,8 @@ use Illuminate\Support\Facades\Process;
 #[Description('Run all scenarios through the real queue and HTTP path and save the evidence table')]
 class IncidentReproduce extends Command
 {
+    use RequiresFakeUpstream;
+
     /** @var list<array<string, mixed>> */
     private array $rows = [];
 
@@ -32,6 +35,10 @@ class IncidentReproduce extends Command
 
     public function handle(ScenarioStore $store, Dispatcher $bus): int
     {
+        if ($this->fakeUpstreamIsOff()) {
+            return self::FAILURE;
+        }
+
         // The reproduction describes a single attempt per refresh. The protection mode is stored in each job when it is
         // dispatched, so fixing it here (this process dispatches every job) makes the evidence independent of the setting.
         config(['fansapi.queue.protection' => 'off']);
@@ -107,8 +114,9 @@ class IncidentReproduce extends Command
             $attempt = RefreshAttempt::where('job_uuid', $jobId)->first();
 
             // Terminal: the job failed (its failure fields are written before it fails), or it finished
-            // with a recorded attempt that is not a failure. A failed attempt row alone is not final yet.
-            if ($failed || ($attempt && $attempt->outcome !== 'failed')) {
+            // with a recorded attempt that is not a failure. A failed attempt row alone is not final yet,
+            // and a `running` or `held` row means the attempt has not finished (the slow scenario is running).
+            if ($failed || ($attempt && ! in_array($attempt->outcome, ['failed', 'running', 'held'], true))) {
                 if ($attempt) {
                     $this->handlersSeen[$attempt->handler] = true;
                 }

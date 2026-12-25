@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\RequiresFakeUpstream;
 use App\FakeUpstream\Scenario;
 use App\FakeUpstream\ScenarioStore;
 use App\Jobs\RefreshProfileJob;
@@ -26,8 +27,14 @@ use Illuminate\Support\Str;
 #[Description('Run the two-account workload through the real queue and write the report and its data')]
 class WorkloadRun extends Command
 {
+    use RequiresFakeUpstream;
+
     public function handle(WorkloadSetup $setup, ScenarioStore $upstream, WorkloadMetrics $metrics, WorkloadReport $report, QueueTimings $timings): int
     {
+        if ($this->fakeUpstreamIsOff()) {
+            return self::FAILURE;
+        }
+
         $pending = Queue::size('default');
         if ($pending > 0) {
             $this->error("The queue still holds {$pending} job(s) (ready, delayed or reserved). A job keeps the mode it was dispatched with and would pollute this run.");

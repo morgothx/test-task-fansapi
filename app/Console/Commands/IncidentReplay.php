@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\RequiresFakeUpstream;
 use App\FakeUpstream\Scenario;
 use App\FakeUpstream\ScenarioStore;
 use App\Jobs\RefreshProfileJob;
@@ -23,8 +24,14 @@ use Illuminate\Support\Facades\Queue;
 #[Description('Run a refresh, push the same job payload again after its write, and report the data and attempt rows')]
 class IncidentReplay extends Command
 {
+    use RequiresFakeUpstream;
+
     public function handle(ScenarioStore $store): int
     {
+        if ($this->fakeUpstreamIsOff()) {
+            return self::FAILURE;
+        }
+
         if (config('queue.connections.'.config('queue.default').'.driver') === 'sync') {
             $this->error('The sync driver runs a job at dispatch and cannot push a payload again: use a real queue (QUEUE_CONNECTION=redis).');
 
