@@ -64,7 +64,7 @@ make test
 `make up` creates `.env` from `.env.example`, builds the image, starts everything and waits until it is healthy.
 **The first `make up` compiles the PHP extensions and installs the dependencies, so it takes several minutes.**
 Later runs reuse the build. `make test` runs the whole suite against a separate test database. Expect
-`Tests: 434 passed`. The last full run is in `docs/evidence/tests-latest.txt`.
+`Tests: 439 passed`. The last full run is in `docs/evidence/tests-latest.txt`.
 
 ### See the incident, then the fix
 

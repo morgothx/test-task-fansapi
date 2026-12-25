@@ -57,14 +57,17 @@ workspace's shared request limit. The rollout is staged there.
    (in the exercise: `--scenario=old_format` and `--scenario=new_format`). Expect `applied` or `confirmed`, the likes
    you expect, and never `marked_success`.
 4. **Resume at a reduced rate, then raise it.** A backed-up queue released all at once sends a burst to the workspace's
-   shared limit and turns the backlog into 429s. Start the workers with few processes and go up in steps, for example
-   2, then 5, then 10 (the production value today), at least 15 minutes per step (an assumption). The number is
-   `maxProcesses` of `supervisor-1` in `config/horizon.php`: a fixed value in the file, so changing it is a deployment
-   (or a one-line change to read it from an environment variable, which I did not make). After the change, run
-   `php artisan horizon:terminate` and let the process manager start Horizon again with the new value. Horizon already
-   adds at most one process every 3 seconds (`balanceMaxShift`, `balanceCooldown`). The per-account cap
-   `FANSAPI_QUEUE_ACCOUNT_LIMIT` (2) is a second lever. Start the scheduler again only when the backlog has drained
-   below one scheduler cycle. Move up a step only while every gate below holds.
+   shared limit and turns the backlog into 429s. Start the workers with few processes and go up in steps of 3, then 5,
+   then 10 (the default), at least 15 minutes per step (an assumption). The first step cannot be 2: with a per-account
+   limit of 2, one account would take every worker. Each step keeps the per-account limit below the worker count, so
+   the isolation holds during the ramp (`fansapi:check-queue` checks it and fails otherwise). The number is
+   `HORIZON_MAX_PROCESSES`, read by the production supervisor in `config/horizon.php` (10 when it is not set). After
+   changing it, restart Horizon so it reads the new value: `php artisan horizon:terminate` and let the process manager
+   start it again with the new environment. With the Compose file, `HORIZON_MAX_PROCESSES=5 docker compose -f
+   docker-compose.hub.yml up -d` recreates the containers with it. Horizon already adds at most one process every
+   3 seconds (`balanceMaxShift`, `balanceCooldown`). The per-account cap `FANSAPI_QUEUE_ACCOUNT_LIMIT` (2) is a second
+   lever. Start the scheduler again only when the backlog has drained below one scheduler cycle. Go up a step only
+   while every gate below holds.
 5. **Repair the data, one account at a time.** First save the table: `pg_dump --table=profiles` (the repair writes to
    it and cannot be undone by itself). Run `php artisan profiles:repair --since="<start of the incident>" --dry-run`
    and compare its count with the damaged count. `--since` is read in UTC unless the value carries an offset, so write
@@ -99,7 +102,7 @@ to compare.
   account's cooling and look at its limit.
 - **The repair made things worse:** pause, then restore the `profiles` table from the dump taken before it, and ask
   why before repairing again.
-- **Worker restarts or memory growth:** lower `maxProcesses` or the per-account limit.
+- **Worker restarts or memory growth:** lower `HORIZON_MAX_PROCESSES` (never to the per-account limit or below it) or the per-account limit.
 
 ## Verify recovery
 

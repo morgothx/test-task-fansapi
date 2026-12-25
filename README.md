@@ -56,7 +56,7 @@ The evidence is in `docs/evidence/`. The full reproduction is `incident-reproduc
 `incident-reproduction-safe.md` (correct). I wrote the correct-behaviour tests before the fix and ran them against the
 broken handler first (`protect-red-broken-handler.txt`), then against the fix (`protect-green-safe-handler.txt`). The
 queue tests have their own red run in a separate worktree (`queue-red-job-behaviour.txt`: 34 fail, 6 guards pass) and
-a green one. The last full run is `tests-latest.txt` (434 passed).
+a green one. The last full run is `tests-latest.txt` (439 passed).
 
 ## 2. The fix
 
@@ -153,9 +153,9 @@ to go back to, and the correct handler fails safe: at worst it leaves old data, 
 remove little risk and cost freshness. The real risks are the repair, which writes, and resuming a backed-up queue
 against the workspace's shared limit. So:
 1. *Pause* (above).
-2. *Fix on every worker.* In real life a code deployment. The two switches (`FANSAPI_HANDLER`, `FANSAPI_QUEUE_PROTECTION`) are a tool of this exercise.
+2. *Fix on every worker* (done at minute 9 to 12; in real life a code deployment). The two switches (`FANSAPI_HANDLER`, `FANSAPI_QUEUE_PROTECTION`) are a tool of this exercise.
 3. *Smoke test.* With dispatching paused, run `profiles:refresh` on a few profiles of each response format and read their rows: `applied` or `confirmed`, never `marked_success`.
-4. *Resume at a reduced rate.* Start Horizon with few processes and go up in steps (`maxProcesses` in `config/horizon.php`, then `horizon:terminate`), with the gates below. Start the scheduler again once the backlog has drained.
+4. *Resume at a reduced rate.* Start Horizon with 3 processes and go up to 5 and then 10 (`HORIZON_MAX_PROCESSES`, then restart Horizon), with the gates below. Each step keeps the per-account limit below the worker count, so the isolation holds during the ramp (`fansapi:check-queue` checks it). Start the scheduler again once the backlog has drained.
 5. *Repair, account by account.* Dump the `profiles` table first, run `profiles:repair --since=<time in UTC> --dry-run`, compare its count with the damaged count, then repair the smallest account with `--account=<account>`, check it, and go on.
 
 I go up a step only while these hold: no new damaged profiles, no success without a 200, at most 2 attempts per success
