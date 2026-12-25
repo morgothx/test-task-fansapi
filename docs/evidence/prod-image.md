@@ -148,3 +148,13 @@ Results:
 - The containers' logs contain no "base64:" line.
 - down -v removed the volume (0 volumes left) and the network.
 Not checked: arm64, a machine other than this one.
+
+# Republished with profiles:repair --account - 2026-12-25T19:32:49Z
+This section REPLACES the commit and digest of the sections above (the application code changed: profiles:repair has an --account option).
+Commit: a7121a91ecebde74deda19bfb65f0300ea59f866 (label org.opencontainers.image.revision; clean working tree)
+Architecture: linux/amd64 only. Tags: camilocastroarteaga/fansapi-profile-fetch:v1.0.0 and :latest (same manifest).
+Registry digest (docker buildx imagetools inspect, both tags): sha256:9afd932dc23dd794ff75bf5af2bddac8f1d50b42d54b1e91faff3d7a1f74c28d
+Local image ID: sha256:b148af9d85c6fd88129a2d6796bfd55bd6df9092b8407a99aae9dcafd872b1f2
+Before pushing: php artisan profiles:repair --help inside the image lists --account.
+Check from the registry: the local copies were removed; an empty folder held only docker-compose.hub.yml, downloaded from GitHub main; no .env, no variables except APP_PORT=8300. up --wait pulled the image (amd64, digest above) and every service became healthy; /health 200; the same key hash (starts fe9089f5b93ca5d2) in app, horizon and scheduler; profiles:repair --help shows --account; incident:baseline then profiles:refresh --scenario=new_format through the queue -> /profiles shows 121000 and answers 200; profiles:repair --since="2026-12-24 14:30:00-05:00" --account=acct_demo --dry-run ran (0 profiles); no "base64:" line in the logs; down -v removed the stack.
+Not checked: arm64, another machine, a repair on really damaged data from the image.
