@@ -74,7 +74,7 @@ mapping = {
     'Held attempts (no request made)': 'Held attempts (no request made)',
     'Recorded as a success by the handler': 'Recorded successes',
     'Successful refreshes': 'Expected-data refreshes',
-    'Attempts per successful refresh': 'Attempts per recorded success',
+    'Attempts per recorded success': 'Attempts per recorded success',
     'Oldest waiting job age (s)': 'Longest wait of an attempt (s)',
     'Stored data check (damaged profiles)': 'Damaged profiles',
     'Drain time (s)': 'Drain time (s)',
@@ -82,6 +82,12 @@ mapping = {
 for r_label, c_label in mapping.items():
     got, want = readme_rows.get(r_label), totals.get(c_label)
     check(f'README section 3 "{r_label}" equals the comparison', got == want, f'README {got} vs evidence {want}')
+# attempts per successful refresh = upstream attempts / refreshes that left the expected data
+want_aps = []
+for att, ok in zip(totals['Upstream attempts'], totals['Expected-data refreshes']):
+    want_aps.append(f'not computable (0 successful refreshes, {att} attempts)' if int(ok) == 0 else f'{int(att) / int(ok):.2f}'.rstrip('0').rstrip('.'))
+got_aps = readme_rows.get('Attempts per successful refresh')
+check('README section 3 "Attempts per successful refresh" is attempts / successful refreshes', got_aps == want_aps, f'README {got_aps} vs computed {want_aps}')
 fin = readme_rows.get('Jobs finished / dispatched')
 check('README jobs finished / dispatched', fin == [f'{a} / {b}' for a, b in zip(totals['Jobs finished'], totals['Jobs'])], f'{fin}')
 burst = table_rows(comp, '## Account acct_burst')

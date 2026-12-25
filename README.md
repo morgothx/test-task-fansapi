@@ -17,12 +17,12 @@ same workload three times, with two accounts (one throttled) and 8 profiles each
 |---|---|---|---|
 | Successful refreshes | 0 of 16 | 8 of 16 | 16 of 16 |
 | Stored data check (damaged profiles) | 16 | 0 | 0 |
-| Attempts per successful refresh | 1 | 2 | 1.19 |
+| Attempts per successful refresh | not computable (0 successful refreshes, 16 attempts) | 2 | 1.19 |
 | Oldest waiting job age (s) | 5.1 | 4.7 | 2.1 |
 
-A refresh is successful when the stored data is the expected data. Attempts per successful refresh counts every refresh
-the handler recorded as a success, so the broken handler's 1 includes the 429s it called done. Oldest waiting job age is
-the age of the oldest job at the moment a worker picked it up, from when it was ready to when its attempt started.
+A refresh is successful when the stored data is the expected data. Attempts per successful refresh is the upstream
+attempts divided by those refreshes, so it cannot be computed for the broken handler: it left none. Oldest waiting job
+age is the age of the oldest job at the moment a worker picked it up, from when it was ready to when its attempt started.
 
 The handler fixed the data, and the queue protection let the throttled account recover by itself. This is one small
 local run per column. It does not show how the system behaves at production volume.
@@ -79,8 +79,7 @@ a green one. The last full run is `tests-latest.txt` (434 passed).
 - **Two workers on the same long attempt** are prevented in four layers: the queue's reservation (`retry_after` above the job timeout), a unique job per profile, a lock per profile, and finally the conditional write by revision.
 
 **Recovery:** `php artisan profiles:repair --since=<time in UTC> --dry-run`. A normal refresh does not repair what the broken
-handler wrote, because it stored revision 11 together with 0 likes and the correct handler only confirms it. I found
-this late, and the production plan depends on it.
+handler wrote, because it stored revision 11 together with 0 likes and the correct handler only confirms it.
 
 ## 3. Before and after
 
@@ -95,7 +94,8 @@ changed it. Only the two switches differ.
 | Held attempts (no request made) | 0 | 0 | 19 |
 | Recorded as a success by the handler | 16 | 8 | 16 |
 | Successful refreshes | 0 | 8 | 16 |
-| Attempts per successful refresh | 1 | 2 | 1.19 |
+| Attempts per successful refresh | not computable (0 successful refreshes, 16 attempts) | 2 | 1.19 |
+| Attempts per recorded success | 1 | 2 | 1.19 |
 | Oldest waiting job age (s) | 5.12 | 4.74 | 2.07 |
 | Stored data check (damaged profiles) | 16 | 0 | 0 |
 | Drain time (s) | 6.43 | 5.98 | 28.5 |
@@ -118,6 +118,7 @@ between commit and acknowledgement, because I did not kill one.
 ## 4. Remaining limits
 
 What I did not verify, and what is not good enough for production:
+- **The workload figures come from the code before the last review round.** I ran the three workloads on the code that became commits `055a92e` to `9fed95a`. The later changes (`failed()` reading its own job's attempts, the scheduler's mark on pending work, the input checks) are covered by tests, but I did not run the workloads again.
 - **One run per column, 16 jobs.** I do not know the variance. The held-attempt count moved between runs (12, 21 and 19 for the same case).
 - **The upstream is simulated and fast.** It rate-limits per account and per minute, not per workspace as the real one does. Nothing here is proof about production.
 - **No real crash.** The replay re-runs a payload; I never killed a worker mid-attempt. The job timeout also does not interrupt a call blocked inside cURL (`docs/timeouts.md`).
@@ -178,9 +179,8 @@ I measured nothing at that volume (`docs/scaling.md`).
 ## 7. Time spent
 
 About 10 hours of working time over four days. That includes the time spent waiting for test runs, image builds and
-pushes, and it does not include time I spent outside the session reading and studying the code. The exercise suggests
-about two hours for the best candidates. This took longer because I specified, reviewed and measured each piece before
-building it.
+pushes. The exercise suggests about two hours for the best candidates. This took longer because I specified, reviewed
+and measured each piece before building it.
 
 ## Where to look
 
