@@ -1,0 +1,44 @@
+Red run (before the switch existed: the simulator is served whatever the setting). Written first; 2 of 2 behaviour tests
+that matter failed on the off case. A third test that only repeated the config declaration was dropped (it checked text, not behaviour).
+
+
+   FAIL  Tests\Feature\FakeUpstreamSwitchTest
+  ⨯ it answers 404 on a simulated upstream route while the simulator is… 0.71s  
+  ✓ it serves the simulated upstream route while the simulator is switc… 0.03s  
+  ⨯ it keeps the simulator off unless something switches it on           0.03s  
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\FakeUpstreamSwitchTest > it answers 404 on a simula…   
+  Expected response status code [404] but received 200.
+Failed asserting that 200 is identical to 404.
+
+  at tests/Feature/FakeUpstreamSwitchTest.php:15
+     11▕ it('answers 404 on a simulated upstream route while the simulator is switched off', function () {
+     12▕     config(['fansapi.fake_upstream.enabled' => false]);
+     13▕     app(ScenarioStore::class)->set('acct_a', Scenario::NewFormat);
+     14▕ 
+  ➜  15▕     $this->getJson('/fake-upstream/acct_a/madison420ivy')->assertNotFound();
+     16▕ });
+     17▕ 
+     18▕ it('serves the simulated upstream route while the simulator is switched on', function () {
+     19▕     config(['fansapi.fake_upstream.enabled' => true]);
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\FakeUpstreamSwitchTest > it keeps the simulator off…   
+  Failed asserting that null is of type bool.
+
+  at tests/Feature/FakeUpstreamSwitchTest.php:26
+     22▕     $this->getJson('/fake-upstream/acct_a/madison420ivy')->assertOk()->assertJsonPath('profile.likes', 121000);
+     23▕ });
+     24▕ 
+     25▕ it('keeps the simulator off unless something switches it on', function () {
+  ➜  26▕     expect(config('fansapi.fake_upstream.enabled'))->toBeBool();
+     27▕     expect(file_get_contents(config_path('fansapi.php')))->toContain("'enabled' => (bool) env('FANSAPI_FAKE_UPSTREAM', false)");
+     28▕ });
+     29▕
+
+  1   tests/Feature/FakeUpstreamSwitchTest.php:26
+
+
+  Tests:    2 failed, 1 passed (4 assertions)
+  Duration: 1.04s
+

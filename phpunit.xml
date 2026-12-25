@@ -25,6 +25,7 @@
         <env name="CACHE_STORE" value="array" force="true"/>
         <env name="LOG_CHANNEL" value="null" force="true"/>
         <env name="FANSAPI_SLOW_DELAY" value="0" force="true"/>
+        <env name="FANSAPI_FAKE_UPSTREAM" value="true" force="true"/>
         <env name="FAKE_UPSTREAM_URL" value="http://fake-upstream.test" force="true"/>
         <!-- Isolation: separate database, synchronous queue, Redis db 1 with its own prefix, so the
              development Horizon (db 0) can never pick up test jobs. force="true" beats .env and the shell. -->

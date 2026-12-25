@@ -14,6 +14,8 @@ return [
     ],
 
     'fake_upstream' => [
+        // Off unless switched on: the production image must not serve a stand-in upstream by accident.
+        'enabled' => (bool) env('FANSAPI_FAKE_UPSTREAM', false),
         'slow_delay' => (int) env('FANSAPI_SLOW_DELAY', 12),
         'rate_limit_per_minute' => (int) env('FANSAPI_RATE_LIMIT', 60),
         'default_scenario' => env('FANSAPI_DEFAULT_SCENARIO', 'old_format'),
