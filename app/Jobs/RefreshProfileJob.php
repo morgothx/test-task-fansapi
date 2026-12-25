@@ -319,7 +319,14 @@ class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
     public function failed(Throwable $exception): void
     {
         $profile = Profile::find($this->profileId);
-        $last = $profile?->attempts()->latest('id')->first();
+        // The queue gives this call the job (CallQueuedHandler::failed), so only THIS job's attempts are read: after
+        // the unique lock expires another job of the same profile can have rows of its own. Without a job (a direct
+        // call) the profile's latest attempt is used.
+        $attempts = $profile?->attempts();
+        if ($this->job !== null) {
+            $attempts?->where('job_uuid', $this->jobId());
+        }
+        $last = $attempts?->latest('id')->first();
 
         // A give-up the job recorded itself (or its sync-driver echo) is already complete.
         if ($profile === null || $exception instanceof RefreshAttemptFailed || $last?->decision === AttemptDecision::GiveUp->value) {

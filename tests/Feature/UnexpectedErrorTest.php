@@ -8,8 +8,10 @@ use App\Refresh\ResponseHandler;
 use App\Upstream\UpstreamResponse;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Queue\MaxAttemptsExceededException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Redis;
+use Tests\Support\FakeDelivery;
 
 /*
  | An error the job did not plan for (a bug, a database that is down, a deleted profile) is not a failure the
@@ -131,4 +133,23 @@ it('leaves the sync-driver failure of an already recorded attempt alone', functi
 it('does not report a deliberate give-up as an application exception', function () {
     expect(app(ExceptionHandler::class)->shouldReport(new RefreshAttemptFailed('http_500')))->toBeFalse()
         ->and(app(ExceptionHandler::class)->shouldReport(new RuntimeException('bug')))->toBeTrue();
+});
+
+it('closes only the attempts of the job that failed, not those of another job of the same profile', function () {
+    // job-1 ran and was put back; later a second job of the same profile (the lock had expired) started an attempt.
+    $this->profile->attempts()->create([
+        'job_uuid' => 'job-1', 'attempt' => 1, 'handler' => 'x', 'outcome' => 'failed',
+        'failure_reason' => 'http_500', 'failure_class' => 'temporary', 'decision' => 'retry',
+    ]);
+    $other = $this->profile->attempts()->create([
+        'job_uuid' => 'job-2', 'attempt' => 1, 'handler' => 'x', 'outcome' => 'running', 'started_at' => now(),
+    ]);
+
+    $job = new RefreshProfileJob($this->profile->id);
+    $job->setJob(new FakeDelivery('job-1', 3));
+    $job->failed(new MaxAttemptsExceededException('too long'));
+
+    expect($other->fresh()->outcome)->toBe('running')
+        ->and($other->fresh()->decision)->toBeNull()
+        ->and($this->profile->attempts()->where('job_uuid', 'job-1')->latest('id')->first()->failure_reason)->toBe('pending_time_exceeded');
 });

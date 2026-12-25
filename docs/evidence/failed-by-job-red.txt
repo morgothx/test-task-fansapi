@@ -1,0 +1,36 @@
+
+   FAIL  Tests\Feature\UnexpectedErrorTest
+  ✓ it drops the job quietly when its profile no longer exists           0.48s  
+  ✓ it closes the running attempt as unexpected_error and lets the exce… 0.07s  
+  ✓ it does not log the exception message of an unexpected error         0.05s  
+  ✓ it gives up after three unexpected exceptions, not after the pendin… 0.03s  
+  ✓ it waits between the tries of an unexpected error, with a spread     0.03s  
+  ✓ it ends a job that failed on an unexpected error with that reason,…  0.04s  
+  ✓ it records unexpected_error even when no attempt row exists yet      0.05s  
+  ✓ it leaves the sync-driver failure of an already recorded attempt al… 0.03s  
+  ✓ it does not report a deliberate give-up as an application exception  0.03s  
+  ⨯ it closes only the attempts of the job that failed, not those of an… 0.05s  
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\UnexpectedErrorTest > it closes only the attempts o…   
+  Failed asserting that two strings are identical.
+  -'running'
+  +'failed'
+  
+
+  at tests/Feature/UnexpectedErrorTest.php:150
+    146▕     $job = new RefreshProfileJob($this->profile->id);
+    147▕     $job->setJob(new Tests\Support\FakeDelivery('job-1', 3));
+    148▕     $job->failed(new Illuminate\Queue\MaxAttemptsExceededException('too long'));
+    149▕ 
+  ➜ 150▕     expect($other->fresh()->outcome)->toBe('running')
+    151▕         ->and($other->fresh()->decision)->toBeNull()
+    152▕         ->and($this->profile->attempts()->where('job_uuid', 'job-1')->latest('id')->first()->failure_reason)->toBe('pending_time_exceeded');
+    153▕ });
+    154▕
+
+  1   tests/Feature/UnexpectedErrorTest.php:150
+
+
+  Tests:    1 failed, 9 passed (28 assertions)
+  Duration: 0.96s
+
