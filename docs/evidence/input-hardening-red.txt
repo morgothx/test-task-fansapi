@@ -1,0 +1,287 @@
+
+   FAIL  Tests\Feature\HttpProfileUpstreamTest
+  ✓ it returns 4xx and 5xx as ordinary responses, not exceptions with (… 0.17s  
+  ✓ it returns 4xx and 5xx as ordinary responses, not exceptions with d… 0.01s  
+  ✓ it returns 4xx and 5xx as ordinary responses, not exceptions with (… 0.01s  
+  ✓ it calls the configured simulated upstream and nothing else          0.01s  
+  ✓ it reports no response when the connection times out                 0.01s  
+  ✓ it returns a body within the size limit whole and not truncated      0.01s  
+  ✓ it flags a body over the size limit as truncated and keeps none of…  0.01s  
+  ✓ it rejects on a declared length over the limit without reading the…  0.01s  
+  ⨯ it does not follow redirects: a 302 comes back as a plain response…  0.02s  
+
+   FAIL  Tests\Feature\FakeUpstreamEndpointTest
+  ✓ it serves the scenario set for the account over HTTP with no scenar… 0.41s  
+  ✓ it answers two accounts independently                                0.03s  
+  ✓ it sets and resets scenarios through commands                        0.04s  
+  ✓ it does not set cookies on the simulated upstream                    0.03s  
+  ✓ it never references a real upstream host in application code         0.04s  
+  ✓ it queues a refresh and sets the scenario with profiles:refresh      0.07s  
+  ⨯ it answers 404, not 500, for names that are not account and usernam… 0.80s  
+  ✓ it answers 404, not 500, for names that are not account and usernam… 0.03s  
+  ⨯ it answers 404, not 500, for names that are not account and usernam… 0.02s  
+  ✓ it answers 404, not 500, for names that are not account and usernam… 0.04s  
+  ⨯ it answers 404, not 500, for names that are not account and usernam… 0.03s  
+
+   FAIL  Tests\Feature\TrackProfileTest
+  ✓ it creates a profile that does not exist yet                         0.04s  
+  ✓ it keeps the existing profile and its data when the username is tra… 0.03s  
+  ✓ it ends with exactly one profile when the same username is tracked…  0.03s  
+  ✓ it reports created and already-existing profiles from the command    0.04s  
+  ⨯ it rejects an account or username that is not the expected shape an… 0.03s  
+  ⨯ it rejects an account or username that is not the expected shape an… 0.03s  
+  ⨯ it rejects an account or username that is not the expected shape an… 0.03s  
+  ⨯ it rejects an account or username that is not the expected shape an… 0.03s  
+  ⨯ it rejects an account or username that is not the expected shape an… 0.04s  
+  ⨯ it rejects an account or username that is not the expected shape an… 0.03s  
+  ✓ it accepts usernames and accounts of the expected shape              0.03s  
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\HttpProfileUpstreamTest > it do…  NoUpstreamResponse   
+  No response from upstream
+
+  at vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php:2105
+    2101▕             (new Request($e->getRequest()))->setRequestAttributes($this->attributes),
+    2102▕             $response
+    2103▕         );
+    2104▕ 
+  ➜ 2105▕         throw $response->toException() ?? new ConnectionException($e->getMessage(), 0, $e);
+    2106▕     }
+    2107▕ 
+    2108▕     /**
+    2109▕      * Set the client instance.
+
+      +20 vendor frames
+  21  app/Upstream/HttpProfileUpstream.php:39
+  22  tests/Feature/HttpProfileUpstreamTest.php:73
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\FakeUpstreamEndpointTest > it answers 404, not 500,…   
+  Expected response status code [404] but received 500.
+Failed asserting that 500 is identical to 404.
+
+The following exception occurred during the last request:
+
+ErrorException: file_get_contents(/app/resources/upstream-fixtures/../old_format.json): Failed to open stream: No such file or directory in /app/app/FakeUpstream/ScenarioResponder.php:85
+Stack trace:
+#0 /app/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(267): Illuminate\Foundation\Bootstrap\HandleExceptions->handleError(2, 'file_get_conten...', '/app/app/FakeUp...', 85)
+#1 [internal function]: Illuminate\Foundation\Bootstrap\HandleExceptions->{closure:Illuminate\Foundation\Bootstrap\HandleExceptions::forwardsTo():266}(2, 'file_get_conten...', '/app/app/FakeUp...', 85)
+#2 /app/app/FakeUpstream/ScenarioResponder.php(85): file_get_contents('/app/resources/...')
+#3 /app/app/FakeUpstream/ScenarioResponder.php(39): App\FakeUpstream\ScenarioResponder->fixture(Array, '..', 'old_format')
+#4 /app/app/FakeUpstream/ScenarioResponder.php(22): App\FakeUpstream\ScenarioResponder->scenarioResponse('x', '..', Array)
+#5 /app/app/Http/Controllers/FakeUpstreamController.php(19): App\FakeUpstream\ScenarioResponder->respond('x', '..')
+#6 /app/vendor/laravel/framework/src/Illuminate/Routing/ControllerDispatcher.php(43): App\Http\Controllers\FakeUpstreamController->__invoke('x', '..', Object(App\FakeUpstream\ScenarioResponder))
+#7 /app/vendor/laravel/framework/src/Illuminate/Routing/Route.php(283): Illuminate\Routing\ControllerDispatcher->dispatch(Object(Illuminate\Routing\Route), Object(App\Http\Controllers\FakeUpstreamController), '__invoke')
+#8 /app/vendor/laravel/framework/src/Illuminate/Routing/Route.php(223): Illuminate\Routing\Route->runController()
+#9 /app/vendor/laravel/framework/src/Illuminate/Routing/Router.php(822): Illuminate\Routing\Route->run()
+#10 /app/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(181): Illuminate\Routing\Router->{closure:Illuminate\Routing\Router::runRouteWithinStack():821}(Object(Illuminate\Http\Request))
+#11 /app/vendor/laravel/framework/src/Illuminate/Routing/Middleware/SubstituteBindings.php(49): Illuminate\Pipeline\Pipeline->{closure:Illuminate\Pipeline\Pipeline::prepareDestination():179}(Object(Illuminate\Http\Request))
+#12 /app/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(220): Illuminate\Routing\Middleware\SubstituteBindings->handle(Object(Illuminate\Http\Request), Object(Closure))
+#13 /app/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(140): Illuminate\Pipeline\Pipeline->{closure:{closure:Illuminate\Pipeline\Pipeline::carry():195}:196}(Object(Illuminate\Http\Request))
+#14 /app/vendor/laravel/framework/src/Illuminate/Routing/Router.php(821): Illuminate\Pipeline\Pipeline->then(Object(Closure))
+#15 /app/vendor/laravel/framework/src/Illuminate/Routing/Router.php(802): Illuminate\Routing\Router->runRouteWithinStack(Object(Illuminate\Routing\Route), Object(Illuminate\Http\Request))
+#16 /app/vendor/laravel/framework/src/Illuminate/Routing/Router.php(768): Illuminate\Routing\Router->runRoute(Object(Illuminate\Http\Request), Object(Illuminate\Routing\Route))
+#17 /app/vendor/laravel/framework/src/Illuminate/Routing/Router.php(758): Illuminate\Routing\Router->dispatchToRoute(Object(Illuminate\Http\Request))
+#18 /app/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(202): Illuminate\Routing\Router->dispatch(Object(Illuminate\Http\Request))
+#19 /app/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(181): Illuminate\Foundation\Http\Kernel->{closure:Illuminate\Foundation\Http\Kernel::dispatchToRouter():199}(Object(Illuminate\Http\Request))
+#20 /app/vendor/laravel/mcp/src/Server/Middleware/AddAuthorizationFramingHeaders.php(18): Illuminate\Pipeline\Pipeline->{closure:Illuminate\Pipeline\Pipeline::prepareDestination():179}(Object(Illuminate\Http\Request))
+#21 /app/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(220): Laravel\Mcp\Server\Middleware\AddAuthorizationFramingHeaders->handle(Object(Illuminate\Http\Request), Object(Closure))
+#22 /app/vendor/laravel/mcp/src/Server/Middleware/AddWwwAuthenticateHeader.php(28): Illuminate\Pipeline\Pipeline->{closure:{closure:Illuminate\Pipeline\Pipeline::carry():195}:196}(Object(Illuminate\Http\Request))
+#23 /app/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(220): Laravel\Mcp\Server\Middleware\AddWwwAuthenticateHeader->handle(Object(Illuminate\Http\Request), Object(Closure))
+#24 /app/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php(40): Illuminate\Pipeline\Pipeline->{closure:{closure:Illuminate\Pipeline\Pipeline::carry():195}:196}(Object(Illuminate\Http\Request))
+#25 /app/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php(30): Illuminate\Foundation\Http\Middleware\TransformsRequest->handle(Object(Illuminate\Http\Request), Object(Closure))
+#26 /app/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(220): Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull->handle(Object(Illuminate\Http\Request), Object(Closure))
+#27 /app/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php(40): Illuminate\Pipeline\Pipeline->{closure:{closure:Illuminate\Pipeline\Pipeline::carry():195}:196}(Object(Illuminate\Http\Request))
+#28 /app/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TrimStrings.php(52): Illuminate\Foundation\Http\Middleware\TransformsRequest->handle(Object(Illuminate\Http\Request), Object(Closure))
+#29 /app/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(220): Illuminate\Foundation\Http\Middleware\TrimStrings->handle(Object(Illuminate\Http\Request), Object(Closure))
+#30 /app/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePostSize.php(28): Illuminate\Pipeline\Pipeline->{closure:{closure:Illuminate\Pipeline\Pipeline::carry():195}:196}(Object(Illuminate\Http\Request))
+#31 /app/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(220): Illuminate\Http\Middleware\ValidatePostSize->handle(Object(Illuminate\Http\Request), Object(Closure))
+#32 /app/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php(109): Illuminate\Pipeline\Pipeline->{closure:{closure:Illuminate\Pipeline\Pipeline::carry():195}:196}(Object(Illuminate\Http\Request))
+#33 /app/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(220): Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance->handle(Object(Illuminate\Http\Request), Object(Closure))
+#34 /app/vendor/laravel/framework/src/Illuminate/Http/Middleware/HandleCors.php(60): Illuminate\Pipeline\Pipeline->{closure:{closure:Illuminate\Pipeline\Pipeline::carry():195}:196}(Object(Illuminate\Http\Request))
+#35 /app/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(220): Illuminate\Http\Middleware\HandleCors->handle(Object(Illuminate\Http\Request), Object(Closure))
+#36 /app/vendor/laravel/framework/src/Illuminate/Http/Middleware/TrustProxies.php(63): Illuminate\Pipeline\Pipeline->{closure:{closure:Illuminate\Pipeline\Pipeline::carry():195}:196}(Object(Illuminate\Http\Request))
+#37 /app/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(220): Illuminate\Http\Middleware\TrustProxies->handle(Object(Illuminate\Http\Request), Object(Closure))
+#38 /app/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/InvokeDeferredCallbacks.php(20): Illuminate\Pipeline\Pipeline->{closure:{closure:Illuminate\Pipeline\Pipeline::carry():195}:196}(Object(Illuminate\Http\Request))
+#39 /app/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(220): Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks->handle(Object(Illuminate\Http\Request), Object(Closure))
+#40 /app/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePathEncoding.php(26): Illuminate\Pipeline\Pipeline->{closure:{closure:Illuminate\Pipeline\Pipeline::carry():195}:196}(Object(Illuminate\Http\Request))
+#41 /app/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(220): Illuminate\Http\Middleware\ValidatePathEncoding->handle(Object(Illuminate\Http\Request), Object(Closure))
+#42 /app/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(140): Illuminate\Pipeline\Pipeline->{closure:{closure:Illuminate\Pipeline\Pipeline::carry():195}:196}(Object(Illuminate\Http\Request))
+#43 /app/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(177): Illuminate\Pipeline\Pipeline->then(Object(Closure))
+#44 /app/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(146): Illuminate\Foundation\Http\Kernel->sendRequestThroughRouter(Object(Illuminate\Http\Request))
+#45 /app/vendor/laravel/framework/src/Illuminate/Foundation/Testing/Concerns/MakesHttpRequests.php(594): Illuminate\Foundation\Http\Kernel->handle(Object(Illuminate\Http\Request))
+#46 /app/vendor/laravel/framework/src/Illuminate/Foundation/Testing/Concerns/MakesHttpRequests.php(352): Illuminate\Foundation\Testing\TestCase->call('GET', '/fake-upstream/...', Array, Array, Array, Array)
+#47 /app/tests/Feature/FakeUpstreamEndpointTest.php(71): Illuminate\Foundation\Testing\TestCase->get('/fake-upstream/...')
+#48 /app/vendor/pestphp/pest/src/Factories/TestCaseMethodFactory.php(130): P\Tests\Feature\FakeUpstreamEndpointTest->{closure:/app/tests/Feature/FakeUpstreamEndpointTest.php:70}('x', '..')
+#49 [internal function]: P\Tests\Feature\FakeUpstreamEndpointTest->{closure:Pest\Factories\TestCaseMethodFactory::getClosure():120}('x', '..')
+#50 /app/vendor/pestphp/pest/src/Concerns/Testable.php(509): call_user_func_array(Object(Closure), Array)
+#51 /app/vendor/pestphp/pest/src/Support/ExceptionTrace.php(24): P\Tests\Feature\FakeUpstreamEndpointTest->{closure:Pest\Concerns\Testable::__callClosure():509}()
+#52 /app/vendor/pestphp/pest/src/Concerns/Testable.php(509): Pest\Support\ExceptionTrace::ensure(Object(Closure))
+#53 /app/vendor/pestphp/pest/src/Concerns/Testable.php(323): P\Tests\Feature\FakeUpstreamEndpointTest->__callClosure(Object(Closure), Array)
+#54 /app/vendor/pestphp/pest/src/Factories/TestCaseFactory.php(175) : eval()'d code(101): P\Tests\Feature\FakeUpstreamEndpointTest->__runTest(Object(Closure), 'x', '..')
+#55 /app/vendor/phpunit/phpunit/src/Framework/TestCase.php(1137): P\Tests\Feature\FakeUpstreamEndpointTest->__pest_evaluable_it_answers_404__not_500__for_names_that_are_not_account_and_username_shapes('x', '..')
+#56 /app/vendor/phpunit/phpunit/src/Framework/TestCase.php(1495): PHPUnit\Framework\TestCase->invokeTestMethod('__pest_evaluabl...', Array)
+#57 /app/vendor/phpunit/phpunit/src/Framework/TestCase.php(399): PHPUnit\Framework\TestCase->runTest()
+#58 /app/vendor/phpunit/phpunit/src/Framework/TestRunner/TestRunner.php(161): PHPUnit\Framework\TestCase->runLifecycle()
+#59 /app/vendor/phpunit/phpunit/src/Framework/TestRunner/TestRunner.php(88): PHPUnit\Framework\TestRunner\TestRunner->runInProcess(Object(P\Tests\Feature\FakeUpstreamEndpointTest))
+#60 /app/vendor/phpunit/phpunit/src/Framework/TestCase.php(290): PHPUnit\Framework\TestRunner\TestRunner->run(Object(P\Tests\Feature\FakeUpstreamEndpointTest))
+#61 /app/vendor/phpunit/phpunit/src/Framework/TestSuite.php(654): PHPUnit\Framework\TestCase->run()
+#62 /app/vendor/phpunit/phpunit/src/Framework/TestSuite.php(430): PHPUnit\Framework\TestSuite->runTests(NULL, Object(PHPUnit\Event\DispatchingEmitter))
+#63 /app/vendor/phpunit/phpunit/src/Framework/TestSuite.php(654): PHPUnit\Framework\TestSuite->run()
+#64 /app/vendor/phpunit/phpunit/src/Framework/TestSuite.php(430): PHPUnit\Framework\TestSuite->runTests(NULL, Object(PHPUnit\Event\DispatchingEmitter))
+#65 /app/vendor/phpunit/phpunit/src/Framework/TestSuite.php(654): PHPUnit\Framework\TestSuite->run()
+#66 /app/vendor/phpunit/phpunit/src/Framework/TestSuite.php(430): PHPUnit\Framework\TestSuite->runTests(NULL, Object(PHPUnit\Event\DispatchingEmitter))
+#67 /app/vendor/phpunit/phpunit/src/TextUI/TestRunner.php(72): PHPUnit\Framework\TestSuite->run()
+#68 /app/vendor/phpunit/phpunit/src/TextUI/Application.php(283): PHPUnit\TextUI\TestRunner->run(Object(PHPUnit\TextUI\Configuration\Configuration), Object(PHPUnit\Runner\TestRunHistory\DefaultTestRunHistory), Object(PHPUnit\Framework\TestSuite))
+#69 /app/vendor/pestphp/pest/src/Kernel.php(104): PHPUnit\TextUI\Application->run(Array)
+#70 /app/vendor/pestphp/pest/bin/pest(253): Pest\Kernel->handle(Array, Array)
+#71 /app/vendor/pestphp/pest/bin/pest(261): {closure:/app/vendor/pestphp/pest/bin/pest:22}()
+#72 /app/vendor/bin/pest(119): include('/app/vendor/pes...')
+#73 {main}
+
+----------------------------------------------------------------------------------
+
+file_get_contents(/app/resources/upstream-fixtures/../old_format.json): Failed to open stream: No such file or directory
+
+  at tests/Feature/FakeUpstreamEndpointTest.php:71
+     67▕     expect(app(ScenarioStore::class)->get('acct_demo'))->toBe(Scenario::RateLimited);
+     68▕ });
+     69▕ 
+     70▕ it('answers 404, not 500, for names that are not account and username shapes', function (string $account, string $username) {
+  ➜  71▕     $this->get("/fake-upstream/{$account}/{$username}")->assertNotFound();
+     72▕ })->with([
+     73▕     'dot dot as username' => ['x', '..'],
+     74▕     'dot in username' => ['acct_demo', 'madison.420'],
+     75▕     'dot dot as account' => ['..', 'madison420ivy'],
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\FakeUpstreamEndpointTest > it answers 404, not 500,…   
+  Expected response status code [404] but received 200.
+Failed asserting that 200 is identical to 404.
+
+  at tests/Feature/FakeUpstreamEndpointTest.php:71
+     67▕     expect(app(ScenarioStore::class)->get('acct_demo'))->toBe(Scenario::RateLimited);
+     68▕ });
+     69▕ 
+     70▕ it('answers 404, not 500, for names that are not account and username shapes', function (string $account, string $username) {
+  ➜  71▕     $this->get("/fake-upstream/{$account}/{$username}")->assertNotFound();
+     72▕ })->with([
+     73▕     'dot dot as username' => ['x', '..'],
+     74▕     'dot in username' => ['acct_demo', 'madison.420'],
+     75▕     'dot dot as account' => ['..', 'madison420ivy'],
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\FakeUpstreamEndpointTest > it answers 404, not 500,…   
+  Expected response status code [404] but received 200.
+Failed asserting that 200 is identical to 404.
+
+  at tests/Feature/FakeUpstreamEndpointTest.php:71
+     67▕     expect(app(ScenarioStore::class)->get('acct_demo'))->toBe(Scenario::RateLimited);
+     68▕ });
+     69▕ 
+     70▕ it('answers 404, not 500, for names that are not account and username shapes', function (string $account, string $username) {
+  ➜  71▕     $this->get("/fake-upstream/{$account}/{$username}")->assertNotFound();
+     72▕ })->with([
+     73▕     'dot dot as username' => ['x', '..'],
+     74▕     'dot in username' => ['acct_demo', 'madison.420'],
+     75▕     'dot dot as account' => ['..', 'madison420ivy'],
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\TrackProfileTest > it rejects an account or usernam…   
+  Unexpected status code 0 was received.
+Failed asserting that 0 is not equal to 0.
+
+  at tests/Feature/TrackProfileTest.php:44
+     40▕     expect(Profile::count())->toBe(1);
+     41▕ });
+     42▕ 
+     43▕ it('rejects an account or username that is not the expected shape and creates nothing', function (string $account, string $username) {
+  ➜  44▕     $this->artisan('profiles:track', ['account' => $account, 'username' => $username])->assertFailed();
+     45▕ 
+     46▕     expect(Profile::count())->toBe(0);
+     47▕ })->with([
+     48▕     'dot dot' => ['acct_demo', '..'],
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\TrackProfileTest > it rejects an account or usernam…   
+  Unexpected status code 0 was received.
+Failed asserting that 0 is not equal to 0.
+
+  at tests/Feature/TrackProfileTest.php:44
+     40▕     expect(Profile::count())->toBe(1);
+     41▕ });
+     42▕ 
+     43▕ it('rejects an account or username that is not the expected shape and creates nothing', function (string $account, string $username) {
+  ➜  44▕     $this->artisan('profiles:track', ['account' => $account, 'username' => $username])->assertFailed();
+     45▕ 
+     46▕     expect(Profile::count())->toBe(0);
+     47▕ })->with([
+     48▕     'dot dot' => ['acct_demo', '..'],
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\TrackProfileTest > it rejects an account or usernam…   
+  Unexpected status code 0 was received.
+Failed asserting that 0 is not equal to 0.
+
+  at tests/Feature/TrackProfileTest.php:44
+     40▕     expect(Profile::count())->toBe(1);
+     41▕ });
+     42▕ 
+     43▕ it('rejects an account or username that is not the expected shape and creates nothing', function (string $account, string $username) {
+  ➜  44▕     $this->artisan('profiles:track', ['account' => $account, 'username' => $username])->assertFailed();
+     45▕ 
+     46▕     expect(Profile::count())->toBe(0);
+     47▕ })->with([
+     48▕     'dot dot' => ['acct_demo', '..'],
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\TrackProfileTest > it rejects an account or usernam…   
+  Unexpected status code 0 was received.
+Failed asserting that 0 is not equal to 0.
+
+  at tests/Feature/TrackProfileTest.php:44
+     40▕     expect(Profile::count())->toBe(1);
+     41▕ });
+     42▕ 
+     43▕ it('rejects an account or username that is not the expected shape and creates nothing', function (string $account, string $username) {
+  ➜  44▕     $this->artisan('profiles:track', ['account' => $account, 'username' => $username])->assertFailed();
+     45▕ 
+     46▕     expect(Profile::count())->toBe(0);
+     47▕ })->with([
+     48▕     'dot dot' => ['acct_demo', '..'],
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\TrackProfileTest > it rejects an account or usernam…   
+  Unexpected status code 0 was received.
+Failed asserting that 0 is not equal to 0.
+
+  at tests/Feature/TrackProfileTest.php:44
+     40▕     expect(Profile::count())->toBe(1);
+     41▕ });
+     42▕ 
+     43▕ it('rejects an account or username that is not the expected shape and creates nothing', function (string $account, string $username) {
+  ➜  44▕     $this->artisan('profiles:track', ['account' => $account, 'username' => $username])->assertFailed();
+     45▕ 
+     46▕     expect(Profile::count())->toBe(0);
+     47▕ })->with([
+     48▕     'dot dot' => ['acct_demo', '..'],
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\TrackProfileTest > it rejects an account or usernam…   
+  Unexpected status code 0 was received.
+Failed asserting that 0 is not equal to 0.
+
+  at tests/Feature/TrackProfileTest.php:44
+     40▕     expect(Profile::count())->toBe(1);
+     41▕ });
+     42▕ 
+     43▕ it('rejects an account or username that is not the expected shape and creates nothing', function (string $account, string $username) {
+  ➜  44▕     $this->artisan('profiles:track', ['account' => $account, 'username' => $username])->assertFailed();
+     45▕ 
+     46▕     expect(Profile::count())->toBe(0);
+     47▕ })->with([
+     48▕     'dot dot' => ['acct_demo', '..'],
+
+
+  Tests:    10 failed, 21 passed (63 assertions)
+  Duration: 2.29s
+

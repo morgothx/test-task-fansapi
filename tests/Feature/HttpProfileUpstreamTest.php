@@ -61,3 +61,18 @@ it('rejects on a declared length over the limit without reading the body', funct
 
     expect($response->body)->toBe('')->and($response->truncated)->toBeTrue();
 });
+
+it('does not follow redirects: a 302 comes back as a plain response and the client is told not to follow', function () {
+    $sent = [];
+    Http::fake(function ($request, array $options) use (&$sent) {
+        $sent = $options;
+
+        return Http::response('', 302, ['Location' => 'http://internal.test/admin']);
+    });
+
+    $response = (new HttpProfileUpstream)->fetch('acct_a', 'madison420ivy');
+
+    // Http::fake never redirects, so this checks the option the real client receives, not Guzzle's behaviour.
+    expect($sent['allow_redirects'])->toBeFalse()
+        ->and($response->status)->toBe(302);
+});

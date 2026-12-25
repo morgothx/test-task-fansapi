@@ -25,6 +25,8 @@ class HttpProfileUpstream implements ProfileUpstream
                 ->timeout(config('fansapi.upstream.http_timeout'))
                 ->connectTimeout(config('fansapi.upstream.connect_timeout'))
                 ->acceptJson()
+                // A profile API has no reason to redirect: following a 302 could send the request to another host.
+                ->withoutRedirecting()
                 ->withOptions([
                     // The body goes into a sink that refuses more than $limit bytes (cURL then aborts the transfer).
                     'sink' => $sink,

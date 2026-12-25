@@ -26,7 +26,9 @@ class AppServiceProvider extends ServiceProvider
         // Handler chosen by configuration (workers read it at start: restart Horizon after a change).
         $this->app->bind(ResponseHandler::class, fn () => match (config('fansapi.handler')) {
             'safe' => $this->app->make(SafeResponseHandler::class),
-            'broken' => new BrokenResponseHandler,
+            'broken' => config('fansapi.fake_upstream.enabled')
+                ? new BrokenResponseHandler
+                : throw new InvalidArgumentException('FANSAPI_HANDLER=broken is the incident and runs only with the simulated upstream: set FANSAPI_FAKE_UPSTREAM=true, or use "safe".'),
             default => throw new InvalidArgumentException(
                 'Unknown FANSAPI_HANDLER "'.config('fansapi.handler').'": use "safe" or "broken".'
             ),

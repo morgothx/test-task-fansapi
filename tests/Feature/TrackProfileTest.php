@@ -39,3 +39,22 @@ it('reports created and already-existing profiles from the command', function ()
 
     expect(Profile::count())->toBe(1);
 });
+
+it('rejects an account or username that is not the expected shape and creates nothing', function (string $account, string $username) {
+    $this->artisan('profiles:track', ['account' => $account, 'username' => $username])->assertFailed();
+
+    expect(Profile::count())->toBe(0);
+})->with([
+    'dot dot' => ['acct_demo', '..'],
+    'dot' => ['acct_demo', 'a.b'],
+    'slash' => ['acct_demo', 'a/b'],
+    'space' => ['acct_demo', 'a b'],
+    'username over 64' => ['acct_demo', str_repeat('a', 65)],
+    'account with dot' => ['a.b', 'madison420ivy'],
+]);
+
+it('accepts usernames and accounts of the expected shape', function () {
+    $this->artisan('profiles:track', ['account' => 'acct_Demo-1', 'username' => 'Madison_420'])->assertSuccessful();
+
+    expect(Profile::where('username', 'Madison_420')->exists())->toBeTrue();
+});

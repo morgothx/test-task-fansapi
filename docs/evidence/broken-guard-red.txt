@@ -1,0 +1,4 @@
+  ⨯ it refuses the broken handler when the simulated upstream is off     0.13s  
+  ✓ it allows the broken handler when the simulated upstream is on       0.01s  
+  ✓ it always allows the safe handler                                    0.01s  
+  Tests:    1 failed, 2 passed (3 assertions)
