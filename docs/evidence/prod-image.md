@@ -135,3 +135,16 @@ Registry digest (docker buildx imagetools inspect, both tags): sha256:61cac8426b
 Local image ID: sha256:8df0eb2f116a31eed6dbce273bcc2cd4147034c61f8cc5ae652f742bed454138
 Before publishing, the same Dockerfile and compose file were run from an empty folder with no .env: up --wait healthy, /health 200, the same key hash in app, horizon and scheduler, /keys 700 and the key file 600, key kept across down/up, refresh through the queue -> 121000, /profiles 200, no key in the logs, down -v.
 Still to do after the repository push: the same check with the compose file downloaded from GitHub and the image pulled from the registry.
+
+# Check from GitHub: empty folder, only the downloaded compose file - 2026-12-25T18:35:18Z
+Setup: the local images with these tags were removed first; an empty folder held only docker-compose.hub.yml, downloaded with curl from https://raw.githubusercontent.com/morgothx/test-task-fansapi/main/docker-compose.hub.yml (identical to the repository's file, cmp); no .env, no FANSAPI_IMAGE, no APP_KEY (only APP_PORT=8300 in the shell to avoid the development stack on 8200).
+Results:
+- docker compose -f docker-compose.hub.yml up -d --wait: the image was pulled from the registry (linux/amd64, digest sha256:61cac8426b18adca50d0c42c0b3051bf7850c4da83a259edc18f840cacfd146a); keygen exited; db, redis, app, horizon and scheduler healthy.
+- GET /health -> 200.
+- Same key in the three containers (hashes only, the key is never shown): sha256 of /keys/app_key starts 124710632a2f26a5 in app, horizon and scheduler; the key in each container's cached configuration hashes to a55403423c5b8e68 in all three.
+- /keys is drwx------ and app_key is -rw------- (owner app, uid 1000), 52 bytes.
+- down then up (volume kept): the key file hash is unchanged.
+- incident:baseline then profiles:refresh madison420ivy --scenario=new_format through the queue: GET /profiles -> 200 and shows 121000.
+- The containers' logs contain no "base64:" line.
+- down -v removed the volume (0 volumes left) and the network.
+Not checked: arm64, a machine other than this one.
