@@ -108,3 +108,10 @@ $ docker compose -p fansapi_hubcheck -f docker-compose.hub.yml up -d --wait   (s
 all five containers up (app, db, redis healthy; horizon and scheduler healthy or without check as before); GET /health -> 200; the worker's /app/bootstrap/cache holds the same five files
 incident:baseline then profiles:refresh madison420ivy --scenario=new_format through the queue: refresh_attempts row applied | complete | protection on; profiles row likes 121000, revision 11; upstream:reset ran (the simulator is on in this compose file)
 Not repeated here: the arm64 build (still not verified), the registry digest (exists only after the push).
+
+# Rebuilt after the external review (repair command, refresh_queued_at, /profiles page) - 2026-12-25T03:17:40Z
+This section REPLACES the image ID and size of the two sections above.
+Image ID (LOCAL, linux/amd64, not a registry digest): sha256:a9a4dbc6f325da0f7f5168b2feed322799ba73a358068264d8eb92ddd565a9cf  Size: 813604625 bytes
+docker-compose.hub.yml in a scratch project (scratch .env outside the repository, port 8300, removed with down -v):
+all containers up; GET /health -> 200; incident:baseline then profiles:refresh --scenario=new_format through the queue; GET /profiles -> 200 and the page shows madison420ivy with 121000; GET /profiles/1 -> 200; GET /profiles?q=madi -> 200 (Scout, database driver); profiles:repair --since=2020-01-01 --dry-run ran (0 profiles: the refresh was applied by the correct handler); migrations include refresh_queued_at; the worker's bootstrap/cache holds config, events, routes, services and packages caches (optimize at start).
+Not checked: the page rendered in a browser (the browser extension was not connected; the HTML was checked with curl and tests), arm64, the registry digest.
