@@ -3,6 +3,8 @@
 #   - install Composer dependencies if vendor/ is missing
 #   - APP_KEY empty: generate it when APP_ENV=local, otherwise fail naming APP_KEY
 #   - RUN_MIGRATIONS=true: run migrations
+#   - APP_ENV=production: cache configuration, routes and events (here, not at build time, because the
+#     configuration must come from the environment variables of THIS deployment)
 #   - then exec the given command
 set -e
 cd /app
@@ -39,6 +41,10 @@ fi
 
 if [ "${RUN_MIGRATIONS:-false}" = "true" ]; then
     php artisan migrate --force --no-interaction
+fi
+
+if [ "$APP_ENV_VALUE" = "production" ]; then
+    php artisan optimize --no-interaction
 fi
 
 exec "$@"

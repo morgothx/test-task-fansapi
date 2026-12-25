@@ -1,0 +1,98 @@
+# Runs the project from the published image (no build, no bind mounts).
+#
+#   cp .env.example .env
+#   # edit .env: FANSAPI_IMAGE (the image to run) and APP_KEY (see the README: Docker Hub)
+#   docker compose -f docker-compose.hub.yml up -d --wait
+#
+# Settings come from the environment of the containers, never from the image. Values are read from `.env` by
+# Compose interpolation; the application's own `.env` is not used (APP_ENV there is for local development).
+name: fansapi-hub
+
+x-app: &app
+  image: "${FANSAPI_IMAGE:?FANSAPI_IMAGE is not set - put the image to run in .env (see README, section Docker Hub)}"
+  environment: &env
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_KEY: "${APP_KEY:?APP_KEY is not set - generate one and put it in .env (see README, section Docker Hub)}"
+    APP_URL: http://localhost:${APP_PORT:-8200}
+    LOG_CHANNEL: json_stderr
+    LOG_LEVEL: ${LOG_LEVEL:-info}
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_PORT: "5432"
+    DB_DATABASE: ${DB_DATABASE:-fansapi}
+    DB_USERNAME: ${DB_USERNAME:-fansapi}
+    DB_PASSWORD: ${DB_PASSWORD:-fansapi-local}
+    REDIS_CLIENT: phpredis
+    REDIS_HOST: redis
+    QUEUE_CONNECTION: redis
+    CACHE_STORE: redis
+    SESSION_DRIVER: file
+    SCOUT_DRIVER: database
+    FANSAPI_HANDLER: ${FANSAPI_HANDLER:-safe}
+    FANSAPI_QUEUE_PROTECTION: ${FANSAPI_QUEUE_PROTECTION:-on}
+    # The upstream of this exercise is simulated inside the application. The image keeps it OFF by default; this
+    # file switches it ON on purpose so the stack has something to call. A real deployment leaves it off.
+    FANSAPI_FAKE_UPSTREAM: "true"
+    FAKE_UPSTREAM_URL: http://app:8000
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  app:
+    <<: *app
+    ports:
+      - "${APP_PORT:-8200}:8000"
+    environment:
+      <<: *env
+      # Only this service migrates, so horizon and scheduler cannot race it (known limit: not advisable in production).
+      RUN_MIGRATIONS: "true"
+    # The image's own HEALTHCHECK (GET /health) applies.
+
+  horizon:
+    <<: *app
+    command: ["php", "artisan", "horizon"]
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    depends_on:
+      app:
+        condition: service_healthy
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    depends_on:
+      app:
+        condition: service_healthy
+
+  db:
+    image: postgres:18.6-alpine
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-fansapi}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-fansapi-local}
+      POSTGRES_DB: ${DB_DATABASE:-fansapi}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8.2-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

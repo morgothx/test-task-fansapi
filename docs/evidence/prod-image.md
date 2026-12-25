@@ -1,0 +1,110 @@
+# Production image checks (task 2.2) - 2026-12-23T20:08:42Z
+Image built with: docker build --target production -t fansapi-profile-fetch:prod-local .
+(local image ID, not a registry digest)
+Image ID: sha256:00ab371864ac4a42fd5eea77e80421b1371bafef06ced1b8073b0fc769d534c8  Architecture: linux/amd64  Size: 813564286 bytes
+
+$ id (inside the image)
+uid=1000(app) gid=1000(app) groups=1000(app)
+Configured user: app  Healthcheck: [CMD-SHELL curl -fsS http://127.0.0.1:8000/health || exit 1]
+
+$ php -m (extensions the worker needs)
+pcntl pdo_pgsql posix redis 
+
+$ what is NOT in the image
+/app/tests absent
+/app/docs absent
+/app/notes absent
+/app/.kiro absent
+/app/.claude absent
+/app/scripts absent
+/app/.env absent
+/app/.git absent
+
+$ dev packages in vendor
+none of pestphp / laravel/boost / phpunit
+framework horizon prompts scout sentinel serializable-closure tinker 
+$ top-level /app
+app artisan bootstrap composer.json composer.lock config database docker public resources routes storage vendor 
+
+# Hub compose smoke test (task 2.3) - 2026-12-23T20:10:56Z
+Stack: docker-compose.hub.yml started with the local image above (FANSAPI_IMAGE=fansapi-profile-fetch:prod-local), APP_KEY from the key command, APP_PORT=8300, in a scratch directory outside the repository.
+
+## Negative cases (docker compose config)
+    == neither FANSAPI_IMAGE nor APP_KEY set:
+    error while interpolating services.app.environment.APP_KEY: required variable APP_KEY is missing a value: APP_KEY is not set - generate one and put it in .env (see README, section Docker Hub)
+    == image set, no APP_KEY:
+    error while interpolating x-app.environment.APP_KEY: required variable APP_KEY is missing a value: APP_KEY is not set - generate one and put it in .env (see README, section Docker Hub)
+    == both set:
+    valid
+    == key, no image:
+    error while interpolating x-app.image: required variable FANSAPI_IMAGE is missing a value: FANSAPI_IMAGE is not set - put the image to run in .env (see README, section Docker Hub)
+    
+    == key command 1: echo "base64:$(openssl rand -base64 32)"
+    base64:<44 chars>
+    == key command 2: docker run --rm --entrypoint php IMAGE artisan key:generate --show
+    base64:<44 chars>
+
+## Start
+$ docker compose -f docker-compose.hub.yml up -d --wait   -> all five containers up; app, db and redis report healthy; horizon and scheduler have no health check (disabled on purpose: they are not web servers)
+app: Up 36 seconds (healthy)
+db: Up 41 seconds (healthy)
+horizon: Up 28 seconds
+redis: Up 41 seconds (healthy)
+scheduler: Up 28 seconds
+
+## Who migrates (migration lines per container log)
+app: 2 line(s) mentioning migrat
+horizon: 0 line(s) mentioning migrat
+scheduler: 0 line(s) mentioning migrat
+app-1  |   Creating migration table ...................................... 13.09ms DONE
+app-1  |    INFO  Running migrations.  
+
+## User of the web container
+uid=1000(app) gid=1000(app) groups=1000(app)
+
+## /health from the host
+GET /health -> 200
+
+## One refresh through the real queue (incident:baseline, then profiles:refresh madison420ivy --scenario=new_format)
+profiles row: likes 121000, revision 11, no failure reason; refresh_attempts row: outcome applied, http 200, decision complete, protection on, attempt 1 (read from the database in the stack)
+
+## Logs reach docker compose logs (stderr, JSON, context fields; one line, bodies not logged)
+horizon-1  | {"message":"upstream attempt finished","context":{"account":"acct_demo","profile":"madison420ivy","job_id":"19bb4c4f-0110-43af-9173-e3f67d49b5c1","attempt":1,"outcome":"response","http_status":200,"rate_limit_limit":60,"rate_limit_remaining":59,"body_bytes":314},"level":200,"level_name":"INFO","channel":"production","datetime":"2026-12-23T20:10:43.426114+00:00","extra":{}}
+
+## Simulator routes: on in this stack, 404 when the switch is off
+FANSAPI_FAKE_UPSTREAM=true (this stack): 200
+switch not set (image default): 404
+
+## incident:reproduce and the other commands run from the image
+`docker compose exec app php artisan incident:reproduce --output=storage/app/repro.md` ran every scenario through the real queue and HTTP path and wrote the table (handler seen: Safe, because the stack uses FANSAPI_HANDLER=safe; set FANSAPI_HANDLER=broken in `.env` and restart to see the incident). The default output path `docs/evidence/...` does not exist in the image (no docs there), so the README names `--output=storage/app/...` for the image. Without that option the command stops with a file error after running (seen once with `/tmp/...`: the path is resolved inside the application directory).
+Commands available in the image (php artisan list): fansapi:check-queue, incident:baseline, incident:reproduce, incident:replay, profiles:dispatch-due, profiles:refresh, profiles:track, workload:run, workload:compare. Not in the image: the tests, `scripts/workload.sh` and the `make` targets (repository tools).
+
+## Not verified here
+- The registry digest of a pushed multi-architecture image (exists only after the engineer's push).
+- Behaviour on linux/arm64.
+- The `json_stderr` channel has no unit test of its own: a test of its configuration text would only repeat the declaration, so its working state is shown by the log line above, taken from `docker compose logs`.
+
+# Version tag, local image ID and architectures (task 2.4) - 2026-12-23T20:44:42Z
+$ docker tag fansapi-profile-fetch:prod-local fansapi-profile-fetch:v1.0.0
+Tags: v1.0.0 | Image ID (LOCAL, linux/amd64): sha256:00ab371864ac4a42fd5eea77e80421b1371bafef06ced1b8073b0fc769d534c8 | Registry digests: [] (empty: never pushed)
+
+The local image ID above is NOT a registry digest. The digest of the multi-architecture manifest exists only after the repository owner pushes; it is then read with: docker buildx imagetools inspect camilocastroarteaga/fansapi-profile-fetch:v1.0.0   -> PENDING the push.
+
+## arm64 attempt
+$ docker run --privileged --rm tonistiigi/binfmt --install arm64   -> installed (supported: linux/amd64, linux/arm64, linux/386; emulators qemu-aarch64). This registers an emulator on the host until reboot.
+$ docker buildx create --name fansapi-multi --driver docker-container   -> builder running with platforms linux/amd64, linux/arm64
+$ docker buildx build --builder fansapi-multi --platform linux/amd64,linux/arm64 --target production --output type=oci,dest=image.tar .
+Result: the amd64 half is the image above. The arm64 half was STOPPED by the assistant after about 31 minutes (1850 s of emulated time) while still compiling the PHP extensions (intl) in the base stage under QEMU; it had not reached the production stage. No arm64 image was produced or run here. The builder was removed afterwards.
+Consequence: linux/arm64 is NOT verified. The documented command builds both; running it on a native arm64 machine (or an arm64 CI runner) is the practical way, since emulated compilation is slow. If the push is done from an amd64 machine with emulation, expect a long build (the first ~25 minutes were spent on one extension).
+
+# Rebuilt after the code review (entrypoint runs optimize in production) - 2026-12-25T02:15:18Z
+The entrypoint now runs `php artisan optimize` when APP_ENV=production, so the image was rebuilt and the checks repeated. This section REPLACES the image ID, size and "start" results above; the other sections describe the earlier build and were not repeated (user, absent paths and extensions come from the same Dockerfile, which did not change).
+$ make image   (docker build --target production -t fansapi-profile-fetch:v1.0.0 .)
+Image ID (LOCAL, linux/amd64, not a registry digest): sha256:7a0e5e7cdec935ce6faabc9b6d49940c8abd2f86078674bcba9f08b398448eaf  Size: 813589579 bytes
+$ id inside the image -> uid=1000(app) gid=1000(app)
+$ docker run --rm -e APP_ENV=production -e APP_KEY=... IMAGE sh -c 'ls /app/bootstrap/cache; php artisan about --only=cache'
+config.php events.php packages.php routes-v7.php services.php  ->  Config CACHED, Events CACHED, Routes CACHED, Views CACHED (cached when the container started, from that container's own variables)
+$ docker compose -p fansapi_hubcheck -f docker-compose.hub.yml up -d --wait   (scratch .env outside the repository, port 8300, torn down with down -v afterwards)
+all five containers up (app, db, redis healthy; horizon and scheduler healthy or without check as before); GET /health -> 200; the worker's /app/bootstrap/cache holds the same five files
+incident:baseline then profiles:refresh madison420ivy --scenario=new_format through the queue: refresh_attempts row applied | complete | protection on; profiles row likes 121000, revision 11; upstream:reset ran (the simulator is on in this compose file)
+Not repeated here: the arm64 build (still not verified), the registry digest (exists only after the push).
