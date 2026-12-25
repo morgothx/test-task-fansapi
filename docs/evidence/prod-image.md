@@ -158,3 +158,17 @@ Local image ID: sha256:b148af9d85c6fd88129a2d6796bfd55bd6df9092b8407a99aae9dcafd
 Before pushing: php artisan profiles:repair --help inside the image lists --account.
 Check from the registry: the local copies were removed; an empty folder held only docker-compose.hub.yml, downloaded from GitHub main; no .env, no variables except APP_PORT=8300. up --wait pulled the image (amd64, digest above) and every service became healthy; /health 200; the same key hash (starts fe9089f5b93ca5d2) in app, horizon and scheduler; profiles:repair --help shows --account; incident:baseline then profiles:refresh --scenario=new_format through the queue -> /profiles shows 121000 and answers 200; profiles:repair --since="2026-12-24 14:30:00-05:00" --account=acct_demo --dry-run ran (0 profiles); no "base64:" line in the logs; down -v removed the stack.
 Not checked: arm64, another machine, a repair on really damaged data from the image.
+
+# Republished with HORIZON_MAX_PROCESSES - 2026-12-25T20:04:23Z
+This section REPLACES the commit and digest of the sections above (config/horizon.php, .env.example and docker-compose.hub.yml changed).
+Commit: a9e2da4cbb8c4d660a74feb3cac32bc609d7fa4d (label org.opencontainers.image.revision; clean working tree)
+Architecture: linux/amd64 only. Tags: camilocastroarteaga/fansapi-profile-fetch:v1.0.0 and :latest (same manifest).
+Registry digest (docker buildx imagetools inspect, both tags): sha256:ede62febd356371ec39c982b0f7ecc04520dca57f0dc62ea14b446158a6c78f6
+Local image ID before the check: sha256:5be78cc225b0c01b87eb1a1fc80694d1e9eab4c78fac4d5b9d4f41ef53b030e5
+Check: the local copies were removed and the image was pulled again from the registry (digest above, amd64). A first run of this check was discarded: the first pull failed on a network timeout, so the stack was not up for the first part. The second run, in an empty folder with only docker-compose.hub.yml (copied from the repository, not downloaded: the file on GitHub main did not have HORIZON_MAX_PROCESSES until the owner pushed), no .env, only APP_PORT=8300:
+- up --wait: all services healthy; /health 200; the same key hash (starts e4cf15e41be81ae5) in app, horizon and scheduler.
+- Production maxProcesses in horizon's cached configuration: 10 by default; 5 with HORIZON_MAX_PROCESSES=5; 2 with =2; 3 with =3. Each change was applied with HORIZON_MAX_PROCESSES=<n> docker compose -f docker-compose.hub.yml up -d (containers recreated).
+- fansapi:check-queue: exit 0 with 10, 5 and 3; exit 1 with 2 ("per-account limit (2) must be below the worker processes (2)").
+- php artisan horizon:terminate alone: the horizon container came back (restart policy) with the same environment, so the value stayed 3. Changing the value needs the containers recreated with up -d, as docs/production-plan.md says.
+- Back to the default: 10 again. incident:baseline then profiles:refresh --scenario=new_format through the queue: /profiles 200 and shows 121000. No "base64:" in the logs. down -v removed the stack.
+Not checked: arm64, another machine, the compose file downloaded from GitHub for this version (needs the owner's push), Horizon's real process count under load.
