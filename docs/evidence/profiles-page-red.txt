@@ -1,0 +1,146 @@
+
+   FAIL  Tests\Feature\ProfilesPageTest
+  ✓ it answers 404 when the simulated upstream is off with dataset "lis… 0.52s  
+  ✓ it answers 404 when the simulated upstream is off with dataset "sea… 0.03s  
+  ✓ it answers 404 when the simulated upstream is off with dataset "det… 0.03s  
+  ⨯ it lists the profiles with their data and the last failure           0.04s  
+  ⨯ it searches by username or account through Scout and leaves the oth… 0.03s  
+  ⨯ it treats a search term as text, not as a pattern                    0.03s  
+  ⨯ it refuses a search term over 64 characters                          0.02s  
+  ⨯ it escapes what it prints                                            0.04s  
+  ⨯ it pages the list                                                    0.05s  
+  ⨯ it sets no cookie and starts no session                              0.03s  
+  ⨯ it shows the last 10 attempts of one profile, newest first           0.06s  
+  ✓ it answers 404 for a profile that does not exist                     0.04s  
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\ProfilesPageTest > it lists the profiles with their…   
+  Expected response status code [200] but received 404.
+Failed asserting that 404 is identical to 200.
+
+  at tests/Feature/ProfilesPageTest.php:32
+     28▕         'last_failure_reason' => 'http_429', 'last_failure_at' => now(),
+     29▕     ]);
+     30▕ 
+     31▕     $this->get('/profiles')
+  ➜  32▕         ->assertOk()
+     33▕         ->assertSeeInOrder(['acct_demo', 'madison420ivy', '0', '11'])
+     34▕         ->assertSee('http_429');
+     35▕ });
+     36▕
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\ProfilesPageTest > it searches by username or accou…   
+  Expected response status code [200] but received 404.
+Failed asserting that 404 is identical to 200.
+
+  at tests/Feature/ProfilesPageTest.php:41
+     37▕ it('searches by username or account through Scout and leaves the others out', function () {
+     38▕     Profile::factory()->create(['account' => 'acct_demo', 'username' => 'madison420ivy']);
+     39▕     Profile::factory()->create(['account' => 'acct_burst', 'username' => 'workload_burst_01']);
+     40▕ 
+  ➜  41▕     $this->get('/profiles?q=madison')->assertOk()->assertSee('madison420ivy')->assertDontSee('workload_burst_01');
+     42▕     $this->get('/profiles?q=acct_burst')->assertOk()->assertSee('workload_burst_01')->assertDontSee('madison420ivy');
+     43▕ });
+     44▕ 
+     45▕ it('treats a search term as text, not as a pattern', function () {
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\ProfilesPageTest > it treats a search term as text,…   
+  Expected response status code [200] but received 404.
+Failed asserting that 404 is identical to 200.
+
+  at tests/Feature/ProfilesPageTest.php:48
+     44▕ 
+     45▕ it('treats a search term as text, not as a pattern', function () {
+     46▕     Profile::factory()->create(['username' => 'madison420ivy']);
+     47▕ 
+  ➜  48▕     $this->get('/profiles?q=%25')->assertOk()->assertDontSee('madison420ivy');
+     49▕ });
+     50▕ 
+     51▕ it('refuses a search term over 64 characters', function () {
+     52▕     $this->get('/profiles?q='.str_repeat('a', 65))->assertStatus(422);
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\ProfilesPageTest > it refuses a search term over 64…   
+  Expected response status code [422] but received 404.
+Failed asserting that 404 is identical to 422.
+
+  at tests/Feature/ProfilesPageTest.php:52
+     48▕     $this->get('/profiles?q=%25')->assertOk()->assertDontSee('madison420ivy');
+     49▕ });
+     50▕ 
+     51▕ it('refuses a search term over 64 characters', function () {
+  ➜  52▕     $this->get('/profiles?q='.str_repeat('a', 65))->assertStatus(422);
+     53▕ });
+     54▕ 
+     55▕ it('escapes what it prints', function () {
+     56▕     Profile::factory()->create(['username' => '<script>alert(1)</script>', 'last_failure_reason' => '<b>bold</b>']);
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\ProfilesPageTest > it escapes what it prints           
+  Expected response status code [200] but received 404.
+Failed asserting that 404 is identical to 200.
+
+  at tests/Feature/ProfilesPageTest.php:59
+     55▕ it('escapes what it prints', function () {
+     56▕     Profile::factory()->create(['username' => '<script>alert(1)</script>', 'last_failure_reason' => '<b>bold</b>']);
+     57▕ 
+     58▕     $this->get('/profiles')
+  ➜  59▕         ->assertOk()
+     60▕         ->assertDontSee('<script>alert(1)</script>', false)
+     61▕         ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
+     62▕         ->assertDontSee('<b>bold</b>', false);
+     63▕     $this->get('/profiles?q=%3Cscript%3E')->assertOk()->assertDontSee('<script>', false);
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\ProfilesPageTest > it pages the list                   
+  Expected response status code [200] but received 404.
+Failed asserting that 404 is identical to 200.
+
+  at tests/Feature/ProfilesPageTest.php:69
+     65▕ 
+     66▕ it('pages the list', function () {
+     67▕     Profile::factory()->count(30)->create();
+     68▕ 
+  ➜  69▕     $first = $this->get('/profiles')->assertOk();
+     70▕     expect(substr_count($first->getContent(), 'class="profile"'))->toBe(25);
+     71▕     $first->assertSee('page=2', false);
+     72▕     $this->get('/profiles?page=2')->assertOk()->assertSee('page=1', false);
+     73▕ });
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\ProfilesPageTest > it sets no cookie and starts no…    
+  Expected response status code [200] but received 404.
+Failed asserting that 404 is identical to 200.
+
+  at tests/Feature/ProfilesPageTest.php:78
+     74▕ 
+     75▕ it('sets no cookie and starts no session', function () {
+     76▕     Profile::factory()->create();
+     77▕ 
+  ➜  78▕     $response = $this->get('/profiles')->assertOk();
+     79▕ 
+     80▕     expect($response->headers->getCookies())->toBeEmpty();
+     81▕ });
+     82▕
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\ProfilesPageTest > it shows the last 10 attempts of…   
+  Expected response status code [200] but received 404.
+Failed asserting that 404 is identical to 200.
+
+  at tests/Feature/ProfilesPageTest.php:92
+     88▕             'http_status' => 200, 'decision' => 'complete', 'started_at' => now()->addSeconds($n),
+     89▕         ]);
+     90▕     }
+     91▕ 
+  ➜  92▕     $page = $this->get("/profiles/{$profile->id}")->assertOk()->assertSee('madison420ivy');
+     93▕ 
+     94▕     expect(substr_count($page->getContent(), 'class="attempt"'))->toBe(10);
+     95▕     $page->assertSee('marked_success')->assertDontSee('job-1<', false);
+     96▕ });
+
+
+  Tests:    8 failed, 4 passed (13 assertions)
+  Duration: 1.05s
+

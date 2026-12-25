@@ -66,3 +66,13 @@ it('queues a refresh and sets the scenario with profiles:refresh', function () {
     Queue::assertPushed(RefreshProfileJob::class);
     expect(app(ScenarioStore::class)->get('acct_demo'))->toBe(Scenario::RateLimited);
 });
+
+it('answers 404, not 500, for names that are not account and username shapes', function (string $account, string $username) {
+    $this->get("/fake-upstream/{$account}/{$username}")->assertNotFound();
+})->with([
+    'dot dot as username' => ['x', '..'],
+    'dot in username' => ['acct_demo', 'madison.420'],
+    'dot dot as account' => ['..', 'madison420ivy'],
+    'username over 64 characters' => ['acct_demo', str_repeat('a', 65)],
+    'account over 64 characters' => [str_repeat('a', 65), 'madison420ivy'],
+]);
