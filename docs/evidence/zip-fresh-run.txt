@@ -1,0 +1,16 @@
+# Fresh run of the zip - 2026-12-25T20:10:14Z
+REHEARSAL zip: built with ALLOW_DIRTY=1 on commit 628cd08 plus the uncommitted note in prod-image.md. The final zip is built after the owner commits; this run must be repeated on it.
+Zip: dist/Camilo_Castro.zip, 340 files, SHA-256 d090f51c9e99de566c34ec1704f59eaddab0aa9a75bc65a0ac8d470c79dcb4bf
+Unpacked into an empty temporary folder: no vendor/, no .env (both counted 0), as the zip is made from tracked files only.
+Only SETUP_INSTRUCTIONS.md, section 2, was followed. The development stack of the project was stopped first (ports 8200 and 5435); the compose project name was set to fansapi_zipcheck so no volume of the development stack was reused (compose.yaml fixes 'name: fansapi'; on a clean machine this is not needed).
+
+make up -> exit 0; five services healthy (app, horizon, scheduler, db, redis). The build was served from this machine's Docker cache and vendor/ was installed at start, so the time says nothing about a first build on a clean machine.
+curl http://localhost:8200/health -> {"status":"ok"} HTTP 200
+make test -> exit 0, Tests: 439 passed (1210 assertions)
+make demo ARGS="new_format --handler=broken" -> likes 120000 -> 0, revision 10 -> 11, upstream HTTP 200, job completed, attempt marked_success, 'DAMAGE: the job reports completed but the stored data went from 120000 likes / revision 10 to 0 / 11.'
+make demo ARGS="new_format --handler=safe" -> likes 120000 -> 121000, revision 10 -> 11, attempt applied
+make demo ARGS=reset -> 'Reset: baseline 120000 likes revision 10, simulator cleared. Handler in use: safe.'
+GET /profiles -> HTTP 200
+docker compose down -v (project fansapi_zipcheck) -> stack and volumes removed (0 left).
+
+Not checked: a first build with an empty Docker cache (the 'takes several minutes' warning in SETUP_INSTRUCTIONS.md is not measured here); Windows or macOS; make reproduce, make workload-*; the quick path from the unpacked zip (it uses the same docker-compose.hub.yml that was checked from GitHub main).

@@ -172,3 +172,17 @@ Check: the local copies were removed and the image was pulled again from the reg
 - php artisan horizon:terminate alone: the horizon container came back (restart policy) with the same environment, so the value stayed 3. Changing the value needs the containers recreated with up -d, as docs/production-plan.md says.
 - Back to the default: 10 again. incident:baseline then profiles:refresh --scenario=new_format through the queue: /profiles 200 and shows 121000. No "base64:" in the logs. down -v removed the stack.
 Not checked: arm64, another machine, the compose file downloaded from GitHub for this version (needs the owner's push), Horizon's real process count under load.
+
+# Quick path as a reviewer runs it, from GitHub main - 2026-12-25T20:08:12Z
+Setup: development stack stopped so the default ports are free (8200); the local copy of camilocastroarteaga/fansapi-profile-fetch:v1.0.0 removed; an EMPTY folder; no .env and no environment variables at all (no APP_PORT, no APP_KEY, no FANSAPI_IMAGE).
+Commands, exactly those of SETUP_INSTRUCTIONS.md, section 1:
+- curl -fsSLO https://raw.githubusercontent.com/morgothx/test-task-fansapi/main/docker-compose.hub.yml -> downloaded; identical to the repository's file (cmp); it contains HORIZON_MAX_PROCESSES, so the owner's push had arrived.
+- docker compose -f docker-compose.hub.yml up -d --wait -> the image was pulled from the registry (amd64, digest sha256:ede62febd356371ec39c982b0f7ecc04520dca57f0dc62ea14b446158a6c78f6); keygen exited; db, redis, app, horizon and scheduler healthy.
+- curl http://localhost:8200/health -> {"status":"ok"}, HTTP 200.
+- exec app php artisan incident:baseline -> madison420ivy on acct_demo, likes=120000 revision=10.
+- exec app php artisan profiles:refresh madison420ivy --scenario=new_format -> queued with handler safe.
+- http://localhost:8200/profiles (and ?refresh=5) -> HTTP 200, shows madison420ivy with 121000 after a few seconds.
+- The same key hash (starts 4c78331d90ec48ea) in app, horizon and scheduler.
+- docker compose -f docker-compose.hub.yml down -v -> stack and volumes removed (0 volumes left).
+This closes the item "compose file downloaded from GitHub" that the HORIZON_MAX_PROCESSES section left open.
+Not checked: arm64, another machine, a slow network.
