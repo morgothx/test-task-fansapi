@@ -1,0 +1,20 @@
+# Red run of the demo command tests (written before the code) - 2026-12-24T02:53:40Z
+# Command: php artisan test tests/Feature/DemoCommandTest.php tests/Feature/EnvFileTest.php  (EnvFile, DemoWorkers and the demo command were empty scaffolds)
+# NOTE: this run covers the first design (the command also switched the handler and EnvFile/DemoWorkers existed). That design failed live and was replaced; see notes/ai-log.md. The final 10 tests of tests/Feature/DemoCommandTest.php were not re-run red: they are a subset of these 15 minus the removed handler-switch ones.
+  ⨯ it refuses to run when the simulated upstream is switched off        0.63s  
+  ⨯ it lists the cases and the active switches when no case is given     0.03s  
+  ⨯ it rejects an unknown case and says which ones exist                 0.03s  
+  ⨯ it shows the damage when the broken handler turns a new-format answ… 0.03s  
+  ⨯ it applies the new-format answer with the correct handler and repor… 0.03s  
+  ⨯ it runs two refreshes for older_revision and shows the late one bei… 0.05s  
+  ⨯ it shows the revision going backwards as damage with the broken han… 0.03s  
+  ⨯ it asks the workers to switch only when the requested handler diffe… 0.04s  
+  ⨯ it does not touch the workers when the requested handler is already… 0.04s  
+  ⨯ it rejects an unknown handler or protection value before changing a… 0.03s  
+  ⨯ it dispatches the job with the requested protection mode             0.04s  
+  ⨯ it resets to the correct handler, the baseline data and a clean sim… 0.05s  
+  ⨯ it replaces an existing value and leaves every other line as it was  0.03s  
+  ⨯ it adds the key at the end when it is missing                        0.01s  
+  ⨯ it does not touch a key that merely starts with the same letters     0.01s  
+  Tests:    15 failed (4 assertions)
+  Duration: 1.22s

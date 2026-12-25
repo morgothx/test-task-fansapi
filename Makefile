@@ -1,7 +1,7 @@
 # Thin wrappers over `docker compose`; every target has a direct equivalent
 # (listed in the README). Nothing here needs PHP or Composer on the host.
 SHELL := /bin/bash
-.PHONY: up down test test-evidence shell artisan workload-before workload-mixed workload-after workload-compare
+.PHONY: up down test test-evidence shell artisan image demo reproduce reproduce-fixed workload-before workload-mixed workload-after workload-compare
 
 COMPOSE ?= docker compose
 TEST     = $(COMPOSE) run --rm -T -e RUN_MIGRATIONS=false app composer test
@@ -26,6 +26,11 @@ test-evidence: .env
 	mkdir -p docs/evidence
 	set -o pipefail; $(TEST) 2>&1 | tee docs/evidence/tests-latest.txt
 
+# Production image for this machine's architecture (the multi-architecture build and push are in the README).
+IMAGE ?= fansapi-profile-fetch:v1.0.0
+image:
+	docker build --target production -t $(IMAGE) .
+
 shell:
 	$(COMPOSE) exec app bash
 
@@ -44,3 +49,14 @@ workload-after: .env
 
 workload-compare:
 	$(COMPOSE) exec -T app php artisan workload:compare docs/evidence/workload-before.json docs/evidence/workload-mixed.json docs/evidence/workload-after.json --output=docs/evidence/workload-comparison.md
+
+# The incident through the real path, with the broken handler (damage visible) or the correct one. See scripts/reproduce.sh.
+# Live demo, one command with parameters: make demo ARGS="new_format --handler=broken". See scripts/demo.sh.
+demo: .env
+	./scripts/demo.sh $(ARGS)
+
+reproduce: .env
+	./scripts/reproduce.sh broken
+
+reproduce-fixed: .env
+	./scripts/reproduce.sh safe
