@@ -1,0 +1,51 @@
+# Output of scripts/scaling-numbers.sh - 2026-12-25T02:13:32Z (inputs: docs/evidence/workload-after.json and the running stack)
+== Arrival rate (arithmetic)
+  50,000,000 jobs a day = 578.7 per second on average = 34,722 per minute
+  peak factor 3x (ASSUMPTION; the exercise says the average says nothing about peak): 1,736 per second, 104,167 per minute
+
+== Concurrent workers by Little's law: workers = arrival rate x time per job
+  time per job measured here (healthy account, simulated upstream, docs/evidence/workload-after.json): 0.039 s
+  -> milliseconds because the upstream is simulated in the same application; it says NOTHING about the real upstream
+    time per job    average    peak 3x
+           0.2 s        116        347   (time per job is an ASSUMPTION)
+           0.5 s        289        868   (time per job is an ASSUMPTION)
+           1.0 s        579      1,736   (time per job is an ASSUMPTION)
+           2.0 s      1,157      3,472   (time per job is an ASSUMPTION)
+         0.039 s       22.4       67.3   (measured here, simulated upstream)
+  The work waits on the network, so these are processes waiting, not CPU.
+
+== Memory of those worker processes
+  one idle Horizon worker, RSS read from /proc in the running stack: 59 MB (MEASURED; under load it may be larger)
+  configured restart ceiling per worker: 128 MB (config/horizon.php)
+     868 workers (0.5 s, peak): at ceiling 109 GB; at the measured idle size 50 GB
+   1,736 workers (1.0 s, peak): at ceiling 217 GB; at the measured idle size 100 GB
+  -> many processes waiting on I/O is expensive; concurrent HTTP clients per process is a PROPOSAL (untested).
+
+== Upstream requests per minute against the shared limit per team/workspace (DOCUMENTED, docs.onlyfansapi.com, Rate Limits)
+  one request per job: 34,722 requests a minute at average, 104,167 at peak
+    vs Free plan (60/min): 578.7x at average, 1,736.1x at peak
+    vs Basic plan (1,000/min): 34.7x at average, 104.2x at peak
+    vs Pro plan (5,000/min): 6.9x at average, 20.8x at peak
+  with the retry amplification measured here: 41,319 requests a minute at average, 123,958 at peak
+    vs Free plan (60/min): 688.7x at average, 2,066.0x at peak
+    vs Basic plan (1,000/min): 41.3x at average, 124.0x at peak
+    vs Pro plan (5,000/min): 8.3x at average, 24.8x at peak
+  retry amplification measured here: 1.19 upstream attempts per successful refresh in the burst workload (small, one run).
+  Cached profile responses (24 h) cost no credit but still count against the limit (DOCUMENTED); ?fresh=true skips the cache.
+
+== Dispatch side
+  at one refresh per job, the scheduler must find and dispatch about 34,722 due profiles a minute (579 a second) -> an indexed 'due and not pending' selection in batches (PROPOSAL, untested)
+
+== Uniqueness locks in Redis (720 s lifetime, see RetryBudgets)
+  ceiling if every lock lived its whole 720 s: 416,667 keys (arrival rate x lifetime)
+  steady state: a lock is released when its job finishes, so about the jobs in flight: 289 running at 0.5 s per job plus the backlog; keys of killed jobs wait out the 720 s
+  held jobs keep their lock while they wait, so a throttled account's backlog keeps one key per job
+
+== Rotation of held attempts (a job put back while its account cools)
+  MEASURED in one small run: 19 held attempts for 8 throttled jobs over 28.5 s = 0.083 holds per waiting job per second
+  ASSUMPTION (linear, not measured at scale): 1,000 jobs waiting on throttled accounts -> about 83 holds a second, each one queue release + one attempt row + one log line
+  ASSUMPTION (linear, not measured at scale): 10,000 jobs waiting on throttled accounts -> about 833 holds a second, each one queue release + one attempt row + one log line
+  -> the rotation can cost more than the useful work; parking cooled jobs until the cooling ends, or counting holds instead of storing a row each, are PROPOSALS (untested).
+
+== Settings of the measured run
+  3 worker processes, per-account limit 2, throttle delay 1500 ms, one run

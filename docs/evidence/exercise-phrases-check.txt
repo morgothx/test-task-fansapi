@@ -1,0 +1,7 @@
+# Search for the exercise's own wording in the tracked files (task 5.3) - 2026-12-23T20:20:31Z
+Command: git grep -n -i -F -f notes/exercise-phrases.txt -- . ':!notes'
+The phrase list (19 distinctive phrases taken from the exercise text) is kept in the engineer's private notes and is not repeated here.
+First run: 1 hit (README section 1 repeated one phrase); rewritten in other words.
+Second run, after the rewrite:
+(exit code 0 of the pipeline is the exit code of cut; the output above is empty when nothing was found)
+Hits: 0 file(s)
