@@ -33,6 +33,7 @@ class IncidentBaseline extends Command
                 // Ten minutes ago, not now: a refresh in the same second would otherwise look like "unchanged".
                 'last_attempt_at' => now()->subMinutes(10),
                 'last_success_at' => now()->subMinutes(10),
+                'refresh_queued_at' => null,
                 'last_failure_at' => null,
                 'last_failure_reason' => null,
                 'details' => null,

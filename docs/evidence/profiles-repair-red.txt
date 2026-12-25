@@ -1,0 +1,140 @@
+
+   FAIL  Tests\Feature\RepairProfilesTest
+  ✓ it shows why a repair is needed: a correct refresh after the damage… 0.56s  
+  ⨯ it repairs a profile damaged by the new format: revision cleared, f… 0.05s  
+  ⨯ it puts the revision back to the last one the correct handler appli… 0.07s  
+  ⨯ it leaves the revision alone when the damaging response carried non… 0.05s  
+  ⨯ it with --dry-run lists the profiles and changes and queues nothing  0.04s  
+  ⨯ it does not touch a profile whose last change came from a correct r… 0.05s  
+  ⨯ it does not touch damage older than --since                          0.05s  
+  ⨯ it needs --since: it will not guess where the incident began         0.04s  
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\RepairProfilesTest > it r…  CommandNotFoundException   
+  The command "profiles:repair" does not exist.
+
+  at vendor/laravel/framework/src/Illuminate/Console/Application.php:164
+    160▕     {
+    161▕         [$command, $input] = $this->parseCommand($command, $parameters);
+    162▕ 
+    163▕         if (! $this->has($command)) {
+  ➜ 164▕             throw new CommandNotFoundException(sprintf('The command "%s" does not exist.', $command));
+    165▕         }
+    166▕ 
+    167▕         return $this->run(
+    168▕             $input, $this->lastOutput = $outputBuffer ?: new BufferedOutput
+
+      +2 vendor frames
+  3   tests/Feature/RepairProfilesTest.php:52
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\RepairProfilesTest > it p…  CommandNotFoundException   
+  The command "profiles:repair" does not exist.
+
+  at vendor/laravel/framework/src/Illuminate/Console/Application.php:164
+    160▕     {
+    161▕         [$command, $input] = $this->parseCommand($command, $parameters);
+    162▕ 
+    163▕         if (! $this->has($command)) {
+  ➜ 164▕             throw new CommandNotFoundException(sprintf('The command "%s" does not exist.', $command));
+    165▕         }
+    166▕ 
+    167▕         return $this->run(
+    168▕             $input, $this->lastOutput = $outputBuffer ?: new BufferedOutput
+
+      +2 vendor frames
+  3   tests/Feature/RepairProfilesTest.php:67
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\RepairProfilesTest > it l…  CommandNotFoundException   
+  The command "profiles:repair" does not exist.
+
+  at vendor/laravel/framework/src/Illuminate/Console/Application.php:164
+    160▕     {
+    161▕         [$command, $input] = $this->parseCommand($command, $parameters);
+    162▕ 
+    163▕         if (! $this->has($command)) {
+  ➜ 164▕             throw new CommandNotFoundException(sprintf('The command "%s" does not exist.', $command));
+    165▕         }
+    166▕ 
+    167▕         return $this->run(
+    168▕             $input, $this->lastOutput = $outputBuffer ?: new BufferedOutput
+
+      +2 vendor frames
+  3   tests/Feature/RepairProfilesTest.php:77
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\RepairProfilesTest > it w…  CommandNotFoundException   
+  The command "profiles:repair" does not exist.
+
+  at vendor/laravel/framework/src/Illuminate/Console/Application.php:164
+    160▕     {
+    161▕         [$command, $input] = $this->parseCommand($command, $parameters);
+    162▕ 
+    163▕         if (! $this->has($command)) {
+  ➜ 164▕             throw new CommandNotFoundException(sprintf('The command "%s" does not exist.', $command));
+    165▕         }
+    166▕ 
+    167▕         return $this->run(
+    168▕             $input, $this->lastOutput = $outputBuffer ?: new BufferedOutput
+
+      +2 vendor frames
+  3   tests/Feature/RepairProfilesTest.php:90
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\RepairProfilesTest > it d…  CommandNotFoundException   
+  The command "profiles:repair" does not exist.
+
+  at vendor/laravel/framework/src/Illuminate/Console/Application.php:164
+    160▕     {
+    161▕         [$command, $input] = $this->parseCommand($command, $parameters);
+    162▕ 
+    163▕         if (! $this->has($command)) {
+  ➜ 164▕             throw new CommandNotFoundException(sprintf('The command "%s" does not exist.', $command));
+    165▕         }
+    166▕ 
+    167▕         return $this->run(
+    168▕             $input, $this->lastOutput = $outputBuffer ?: new BufferedOutput
+
+      +2 vendor frames
+  3   tests/Feature/RepairProfilesTest.php:101
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\RepairProfilesTest > it d…  CommandNotFoundException   
+  The command "profiles:repair" does not exist.
+
+  at vendor/laravel/framework/src/Illuminate/Console/Application.php:164
+    160▕     {
+    161▕         [$command, $input] = $this->parseCommand($command, $parameters);
+    162▕ 
+    163▕         if (! $this->has($command)) {
+  ➜ 164▕             throw new CommandNotFoundException(sprintf('The command "%s" does not exist.', $command));
+    165▕         }
+    166▕ 
+    167▕         return $this->run(
+    168▕             $input, $this->lastOutput = $outputBuffer ?: new BufferedOutput
+
+      +2 vendor frames
+  3   tests/Feature/RepairProfilesTest.php:112
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\RepairProfilesTest > it n…  CommandNotFoundException   
+  The command "profiles:repair" does not exist.
+
+  at vendor/laravel/framework/src/Illuminate/Console/Application.php:164
+    160▕     {
+    161▕         [$command, $input] = $this->parseCommand($command, $parameters);
+    162▕ 
+    163▕         if (! $this->has($command)) {
+  ➜ 164▕             throw new CommandNotFoundException(sprintf('The command "%s" does not exist.', $command));
+    165▕         }
+    166▕ 
+    167▕         return $this->run(
+    168▕             $input, $this->lastOutput = $outputBuffer ?: new BufferedOutput
+
+      +2 vendor frames
+  3   tests/Feature/RepairProfilesTest.php:119
+
+
+  Tests:    7 failed, 1 passed (3 assertions)
+  Duration: 1.01s
+

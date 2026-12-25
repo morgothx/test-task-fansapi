@@ -1,0 +1,104 @@
+
+   FAIL  Tests\Feature\PendingWorkTest
+  ⨯ it queues a due profile once: the next scan does not see it again    0.48s  
+  ⨯ it marks the profile with the time it was queued                     0.03s  
+  ⨯ it leaves a queued profile out even when it is long overdue          0.03s  
+  ⨯ it schedules a profile again once the mark is older than the unique… 0.02s  
+  ✓ it does not mark profiles that are not due                           0.04s  
+  ⨯ it a repaired profile is not left out of the next scan by an old ma… 0.04s  
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\PendingWorkTest > it queues a…  AssertionFailedError   
+  Output does not contain "0 profiles due".
+
+  at tests/Feature/PendingWorkTest.php:29
+     25▕     Profile::factory()->create(['username' => 'never_attempted', 'likes' => null, 'last_attempt_at' => null, 'revision' => null]);
+     26▕ 
+     27▕     $this->artisan('profiles:dispatch-due')->expectsOutputToContain('1 profile due')->assertSuccessful();
+     28▕     Cache::flush(); // the unique-job lock is not what is being tested
+  ➜  29▕     $this->artisan('profiles:dispatch-due')->expectsOutputToContain('0 profiles due')->assertSuccessful();
+     30▕ 
+     31▕     Queue::assertPushed(RefreshProfileJob::class, 1);
+     32▕ });
+     33▕
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\PendingWorkTest > it marks the profile with…   Error   
+  Call to a member function equalTo() on null
+
+  at tests/Feature/PendingWorkTest.php:39
+     35▕     $profile = Profile::factory()->create(['likes' => 50, 'last_attempt_at' => null]);
+     36▕ 
+     37▕     $this->artisan('profiles:dispatch-due')->assertSuccessful();
+     38▕ 
+  ➜  39▕     expect($profile->fresh()->refresh_queued_at->equalTo(now()))->toBeTrue();
+     40▕ });
+     41▕ 
+     42▕ it('leaves a queued profile out even when it is long overdue', function () {
+     43▕     Profile::factory()->create(['username' => 'overdue', 'likes' => 500000, 'last_attempt_at' => now()->subDays(5), 'refresh_queued_at' => now()->subSeconds(30)]);
+
+  1   tests/Feature/PendingWorkTest.php:39
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\PendingWorkTest > it leaves a queue…  QueryException   
+  SQLSTATE[42703]: Undefined column: 7 ERROR:  column "refresh_queued_at" of relation "profiles" does not exist
+LINE 1: ..."revision", "last_success_at", "last_attempt_at", "refresh_q...
+                                                             ^ (Connection: pgsql, Host: db, Port: 5432, Database: fansapi_testing, SQL: insert into "profiles" ("account", "username", "likes", "revision", "last_success_at", "last_attempt_at", "refresh_queued_at", "updated_at", "created_at") values (acct_dgywxbfxsx, overdue, 500000, 10, 2026-12-25 03:11:29, 2026-12-20 03:11:29, 2026-12-25 03:10:59, 2026-12-25 03:11:29, 2026-12-25 03:11:29) returning "id")
+
+  at vendor/laravel/framework/src/Illuminate/Database/Connection.php:455
+    451▕             );
+    452▕ 
+    453▕             $this->bindValues($statement, $this->prepareBindings($bindings));
+    454▕ 
+  ➜ 455▕             $statement->execute();
+    456▕ 
+    457▕             return $statement->fetchAll(...$fetchUsing);
+    458▕         });
+    459▕     }
+
+      +16 vendor frames
+  17  tests/Feature/PendingWorkTest.php:43
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\PendingWorkTest > it schedules a pr…  QueryException   
+  SQLSTATE[42703]: Undefined column: 7 ERROR:  column "refresh_queued_at" of relation "profiles" does not exist
+LINE 1: ..."revision", "last_success_at", "last_attempt_at", "refresh_q...
+                                                             ^ (Connection: pgsql, Host: db, Port: 5432, Database: fansapi_testing, SQL: insert into "profiles" ("account", "username", "likes", "revision", "last_success_at", "last_attempt_at", "refresh_queued_at", "updated_at", "created_at") values (acct_lczkwkrxph, lost_job, 500000, 10, 2026-12-25 03:11:29, 2026-12-20 03:11:29, 2026-12-25 02:59:30, 2026-12-25 03:11:29, 2026-12-25 03:11:29) returning "id")
+
+  at vendor/laravel/framework/src/Illuminate/Database/Connection.php:455
+    451▕             );
+    452▕ 
+    453▕             $this->bindValues($statement, $this->prepareBindings($bindings));
+    454▕ 
+  ➜ 455▕             $statement->execute();
+    456▕ 
+    457▕             return $statement->fetchAll(...$fetchUsing);
+    458▕         });
+    459▕     }
+
+      +16 vendor frames
+  17  tests/Feature/PendingWorkTest.php:50
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\PendingWorkTest > it a repaired pro…  QueryException   
+  SQLSTATE[42703]: Undefined column: 7 ERROR:  column "refresh_queued_at" of relation "profiles" does not exist
+LINE 1: ...sername", "likes", "revision", "last_success_at", "refresh_q...
+                                                             ^ (Connection: pgsql, Host: db, Port: 5432, Database: fansapi_testing, SQL: insert into "profiles" ("account", "username", "likes", "revision", "last_success_at", "refresh_queued_at", "updated_at", "created_at") values (acct_rynvxknfls, schroeder.alan, 0, 11, 2026-12-25 03:11:29, 2026-12-25 03:11:19, 2026-12-25 03:11:29, 2026-12-25 03:11:29) returning "id")
+
+  at vendor/laravel/framework/src/Illuminate/Database/Connection.php:455
+    451▕             );
+    452▕ 
+    453▕             $this->bindValues($statement, $this->prepareBindings($bindings));
+    454▕ 
+  ➜ 455▕             $statement->execute();
+    456▕ 
+    457▕             return $statement->fetchAll(...$fetchUsing);
+    458▕         });
+    459▕     }
+
+      +16 vendor frames
+  17  tests/Feature/PendingWorkTest.php:70
+
+
+  Tests:    5 failed, 1 passed (9 assertions)
+  Duration: 0.77s
+

@@ -20,6 +20,9 @@ class DispatchDueProfiles extends Command
         // chunkById keeps memory flat however many profiles are due. The unique job lock drops a
         // dispatch for a profile that is already queued or running.
         $due->query()->chunkById(500, function ($profiles) use (&$count) {
+            // One UPDATE marks the whole chunk: the next scan leaves these profiles out while their jobs are pending.
+            Profile::query()->whereKey($profiles->modelKeys())->update(['refresh_queued_at' => now()]);
+
             $profiles->each(function (Profile $profile) use (&$count) {
                 RefreshProfileJob::dispatch($profile->id);
                 $count++;
