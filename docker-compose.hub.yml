@@ -1,19 +1,23 @@
-# Runs the project from the published image (no build, no bind mounts).
+# Runs the project from the published image (no build, no bind mounts). Nothing has to be configured:
 #
-#   cp .env.example .env
-#   # edit .env: FANSAPI_IMAGE (the image to run) and APP_KEY (see the README: Docker Hub)
 #   docker compose -f docker-compose.hub.yml up -d --wait
 #
-# Settings come from the environment of the containers, never from the image. Values are read from `.env` by
-# Compose interpolation; the application's own `.env` is not used (APP_ENV there is for local development).
+# The one-shot service `keygen` writes the application key into the `app-key` volume the first time (and never
+# again), and the containers read it through APP_KEY_FILE. Optional settings (FANSAPI_IMAGE, APP_KEY, APP_PORT,
+# DB_*, FANSAPI_HANDLER, ...) are read from the shell or from a `.env` next to this file. Settings come from the
+# environment of the containers, never from the image; the application's own `.env` is not used.
 name: fansapi-hub
 
 x-app: &app
-  image: "${FANSAPI_IMAGE:?FANSAPI_IMAGE is not set - put the image to run in .env (see README, section Docker Hub)}"
+  # Published for linux/amd64 only. On Apple silicon this runs emulated; pinning it avoids an ambiguous pull.
+  platform: linux/amd64
+  image: "${FANSAPI_IMAGE:-camilocastroarteaga/fansapi-profile-fetch:v1.0.0}"
   environment: &env
     APP_ENV: production
     APP_DEBUG: "false"
-    APP_KEY: "${APP_KEY:?APP_KEY is not set - generate one and put it in .env (see README, section Docker Hub)}"
+    # An explicit APP_KEY wins. Empty (the default): the entrypoint reads the key file written by `keygen`.
+    APP_KEY: "${APP_KEY:-}"
+    APP_KEY_FILE: /keys/app_key
     APP_URL: http://localhost:${APP_PORT:-8200}
     LOG_CHANNEL: json_stderr
     LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -35,13 +39,37 @@ x-app: &app
     # file switches it ON on purpose so the stack has something to call. A real deployment leaves it off.
     FANSAPI_FAKE_UPSTREAM: "true"
     FAKE_UPSTREAM_URL: http://app:8000
+  volumes:
+    - app-key:/keys:ro
   depends_on:
+    keygen:
+      condition: service_completed_successfully
     db:
       condition: service_healthy
     redis:
       condition: service_healthy
 
 services:
+  # Writes the key once: only if /keys/app_key does not exist, with mode 600, to a temporary file that is then moved
+  # into place (so nobody reads half a key). It never prints the key.
+  keygen:
+    platform: linux/amd64
+    image: "${FANSAPI_IMAGE:-camilocastroarteaga/fansapi-profile-fetch:v1.0.0}"
+    user: app
+    entrypoint:
+      - sh
+      - -c
+      - |
+        umask 077
+        if [ ! -s /keys/app_key ]; then
+          { printf 'base64:'; head -c 32 /dev/urandom | base64; } > /keys/.app_key.tmp
+          mv -n /keys/.app_key.tmp /keys/app_key
+          rm -f /keys/.app_key.tmp
+        fi
+    volumes:
+      - app-key:/keys
+    restart: "no"
+
   app:
     <<: *app
     ports:
@@ -59,6 +87,8 @@ services:
     healthcheck:
       disable: true
     depends_on:
+      keygen:
+        condition: service_completed_successfully
       app:
         condition: service_healthy
 
@@ -69,6 +99,8 @@ services:
     healthcheck:
       disable: true
     depends_on:
+      keygen:
+        condition: service_completed_successfully
       app:
         condition: service_healthy
 
@@ -96,3 +128,4 @@ services:
 
 volumes:
   pgdata:
+  app-key:

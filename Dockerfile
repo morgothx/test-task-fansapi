@@ -92,6 +92,10 @@ RUN composer dump-autoload --optimize --classmap-authoritative --no-dev --no-scr
     && chown -R app:app /app/storage /app/bootstrap/cache \
     && chmod +x docker/entrypoint.sh
 
+# Mount point of the volume that holds the generated APP_KEY (docker-compose.hub.yml). Created here, owned by the
+# application user and private, so a new named volume starts with the right owner and mode.
+RUN mkdir /keys && chown app:app /keys && chmod 700 /keys
+
 ENV APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=json_stderr

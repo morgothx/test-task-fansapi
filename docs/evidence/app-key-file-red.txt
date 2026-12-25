@@ -1,0 +1,65 @@
+
+   FAIL  Tests\Feature\EntrypointAppKeyTest
+  ⨯ it reads the key from APP_KEY_FILE when APP_KEY is empty             0.18s  
+  ✓ it prefers an explicit APP_KEY over the file                         0.02s  
+  ⨯ it fails in production when there is no key and the file is missing  0.02s  
+  ⨯ it fails in production when the key file is empty                    0.01s  
+  ✓ it never prints the key it read                                      0.02s  
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\EntrypointAppKeyTest > it reads the key from APP_KE…   
+  Failed asserting that two strings are identical.
+  -'base64:from-the-file'
+  +''
+  
+
+  at tests/Feature/EntrypointAppKeyTest.php:46
+     42▕ it('reads the key from APP_KEY_FILE when APP_KEY is empty', function () {
+     43▕     [$ok, $key] = entrypointKey(['APP_ENV' => 'production'], "base64:from-the-file\n");
+     44▕ 
+     45▕     expect($ok)->toBeTrue()
+  ➜  46▕         ->and($key)->toBe('base64:from-the-file');
+     47▕ });
+     48▕ 
+     49▕ it('prefers an explicit APP_KEY over the file', function () {
+     50▕     [$ok, $key] = entrypointKey(['APP_ENV' => 'production', 'APP_KEY' => 'base64:explicit'], "base64:from-the-file\n");
+
+  1   tests/Feature/EntrypointAppKeyTest.php:46
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\EntrypointAppKeyTest > it fails in production when…    
+  Failed asserting that true is false.
+
+  at tests/Feature/EntrypointAppKeyTest.php:59
+     55▕ 
+     56▕ it('fails in production when there is no key and the file is missing', function () {
+     57▕     [$ok, , $error] = entrypointKey(['APP_ENV' => 'production']);
+     58▕ 
+  ➜  59▕     expect($ok)->toBeFalse()
+     60▕         ->and($error)->toContain('APP_KEY is required');
+     61▕ });
+     62▕ 
+     63▕ it('fails in production when the key file is empty', function () {
+
+  1   tests/Feature/EntrypointAppKeyTest.php:59
+
+  ────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\EntrypointAppKeyTest > it fails in production when…    
+  Failed asserting that true is false.
+
+  at tests/Feature/EntrypointAppKeyTest.php:66
+     62▕ 
+     63▕ it('fails in production when the key file is empty', function () {
+     64▕     [$ok] = entrypointKey(['APP_ENV' => 'production'], '');
+     65▕ 
+  ➜  66▕     expect($ok)->toBeFalse();
+     67▕ });
+     68▕ 
+     69▕ it('never prints the key it read', function () {
+     70▕     [, , $error] = entrypointKey(['APP_ENV' => 'production'], "base64:secret-value\n");
+
+  1   tests/Feature/EntrypointAppKeyTest.php:66
+
+
+  Tests:    3 failed, 2 passed (7 assertions)
+  Duration: 0.54s
+
