@@ -13,7 +13,9 @@ python3 - "$commands" <<'PY'
 import re, sys, os, glob
 
 commands = set(sys.argv[1].split())
-readme = open('README.md', encoding='utf8').read()
+main = open('README.md', encoding='utf8').read()
+# The README is short; what it moved to docs/ still has to match the evidence, so the checks read all of it.
+readme = main + ''.join(open(f, encoding='utf8').read() for f in sorted(glob.glob('docs/*.md')))
 setup = open('SETUP_INSTRUCTIONS.md', encoding='utf8').read() if os.path.exists('SETUP_INSTRUCTIONS.md') else ''
 ev = 'docs/evidence/'
 failures = 0
@@ -61,7 +63,7 @@ def table_rows(text, heading):
             rows[cells[0]] = cells[1:]
     return rows
 totals = table_rows(comp, '## Totals')
-sec4 = readme.split('## 4. Results', 1)[1].split('## 5.', 1)[0]
+sec4 = main.split('## 3. Before and after', 1)[1].split('## 4.', 1)[0]
 readme_rows = {}
 for line in sec4.splitlines():
     if line.startswith('|') and not line.startswith('|---'):
@@ -70,16 +72,16 @@ for line in sec4.splitlines():
 mapping = {
     'Upstream attempts': 'Upstream attempts',
     'Held attempts (no request made)': 'Held attempts (no request made)',
-    'Recorded successes': 'Recorded successes',
-    'Refreshes with the expected data': 'Expected-data refreshes',
-    'Attempts per recorded success': 'Attempts per recorded success',
-    'Longest wait of an attempt (s)': 'Longest wait of an attempt (s)',
-    'Damaged profiles': 'Damaged profiles',
+    'Recorded as a success by the handler': 'Recorded successes',
+    'Successful refreshes': 'Expected-data refreshes',
+    'Attempts per successful refresh': 'Attempts per recorded success',
+    'Oldest waiting job age (s)': 'Longest wait of an attempt (s)',
+    'Stored data check (damaged profiles)': 'Damaged profiles',
     'Drain time (s)': 'Drain time (s)',
 }
 for r_label, c_label in mapping.items():
     got, want = readme_rows.get(r_label), totals.get(c_label)
-    check(f'README section 4 "{r_label}" equals the comparison', got == want, f'README {got} vs evidence {want}')
+    check(f'README section 3 "{r_label}" equals the comparison', got == want, f'README {got} vs evidence {want}')
 fin = readme_rows.get('Jobs finished / dispatched')
 check('README jobs finished / dispatched', fin == [f'{a} / {b}' for a, b in zip(totals['Jobs finished'], totals['Jobs'])], f'{fin}')
 burst = table_rows(comp, '## Account acct_burst')
@@ -87,7 +89,7 @@ rec = burst['Recovery after the burst cleared (s)'][2]
 check(f'README recovery {rec} s of the throttled account', f'{rec} s' in readme or f'| {rec} |' in readme, 'recovery figure missing')
 
 # summary table (rounded) -----------------------------------------------------------------------------------------
-summary = readme.split('## Contents', 1)[0]
+summary = main.split('## 1. The failure', 1)[0]
 expected = totals['Expected-data refreshes']; jobs = totals['Jobs']
 for e, j in zip(expected, jobs):
     check(f'summary shows {e} of {j} refreshed', f'{e} of {j}' in summary)
@@ -117,6 +119,8 @@ for s in sorted(set(re.findall(r'scripts/([A-Za-z0-9_.-]+\.sh)', readme))):
 names = set(re.findall(r'`([A-Za-z0-9_-]+\.(?:md|txt|json))', readme))
 for n in sorted(names):
     check(f'file {n} exists', os.path.exists(ev + n) or os.path.exists(n))
+for d in sorted(set(re.findall(r'`(docs/[A-Za-z0-9_./-]+\.md)`', main + setup))):
+    check(f'file {d} exists', os.path.exists(d))
 for f in ('docker-compose.hub.yml', 'Dockerfile', 'AI.md', 'SETUP_INSTRUCTIONS.md'):
     check(f'{f} exists', os.path.exists(f))
 

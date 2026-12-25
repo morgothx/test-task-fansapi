@@ -26,7 +26,8 @@ A generated key in a local volume is for trying the stack out. A real deployment
 ## What runs from the image
 The image has no tests: run them from the repository or the zip (`make test`). From the image: `docker compose -f docker-compose.hub.yml exec app php artisan <command>` with `incident:baseline`, `profiles:refresh madison420ivy --scenario=new_format`, `incident:reproduce --output=storage/app/repro.md`, `incident:replay`, `fansapi:check-queue`, `workload:run`, `workload:compare`. `/profiles` shows the data. The compose file switches the simulated upstream on (`FANSAPI_FAKE_UPSTREAM=true`); the image itself has it off. Only `app` migrates.
 
-## Publishing (done by the repository owner, after `docker login`)
+## Publishing
+I publish it after `docker login`:
 ```bash
 docker build --target production --label org.opencontainers.image.revision=$(git rev-parse HEAD) \
   -t camilocastroarteaga/fansapi-profile-fetch:v1.0.0 -t camilocastroarteaga/fansapi-profile-fetch:latest .
@@ -34,3 +35,8 @@ docker push camilocastroarteaga/fansapi-profile-fetch:v1.0.0 && docker push cami
 docker buildx imagetools inspect camilocastroarteaga/fansapi-profile-fetch:v1.0.0    # registry digest
 ```
 amd64 only; arm64 is not published or verified. On Apple silicon the compose file pins `platform: linux/amd64` (runs emulated); to run natively, build there with `make up`. A multi-architecture build should run on a native machine: emulated compilation of the PHP extensions took more than half an hour here without finishing.
+
+## The published image
+`camilocastroarteaga/fansapi-profile-fetch:v1.0.0` and `:latest` are the same manifest: linux/amd64 only, built from commit `6334c44`. Registry digest: `sha256:61cac8426b18adca50d0c42c0b3051bf7850c4da83a259edc18f840cacfd146a`. It was pulled from the registry with the local copy removed first, and the hub stack ran from it: `/health`, a refresh through the queue, `/profiles`, the same key in the three containers and the key kept across a restart. The record is `docs/evidence/prod-image.md`.
+
+Built from the `production` stage of the `Dockerfile`: the application and production dependencies only, no tests, no notes, no `.env`. It runs as user 1000 (not root) on port 8000, sends its logs to the container's error output and answers `/health`.
