@@ -1,0 +1,111 @@
+# Implementation Plan
+
+Sequential (no parallel markers). The only application behaviour that changes is the simulator switch (task 1.1): test first, show it failing, then implement. Run `vendor/bin/pint --dirty --format agent` in the container after PHP edits. Documents are written from the stored evidence; where a figure is needed, read it from the file, never from memory. Nothing is pushed or published by the assistant. Never run Git commit without the engineer's request: the points where the engineer commits are marked **[engineer commits]**. The engineer creates the Docker Hub account first; its real name replaces any placeholder (one setting, the image name in the README and compose example), so the zip never carries a placeholder. Engineer's own parts while this runs: create the Docker Hub account and fill the minutes in `notes/time.md` before task 4.2.
+
+- [x] 1. Application and repository changes
+- [x] 1.1 Simulator switch, off by default
+  - Write `tests/Feature/FakeUpstreamSwitchTest.php` first: with the switch off a simulator route answers 404, with it on it answers as before; run it, confirm it fails because the route is served, and save the output in the evidence folder
+  - Add `fansapi.fake_upstream.enabled` (from `FANSAPI_FAKE_UPSTREAM`, default false), register the simulator routes only when it is true, set it true in `.env.example` (with a comment that production keeps it false) and in `phpunit.xml`
+  - Done when the new test passes, the whole suite still passes and `make up` still serves the simulator
+  - _Requirements: 5.8_
+- [x] 1.2 Ignore, export and AI-tool file review
+  - Add `dist/` to `.gitignore`; extend `.gitattributes` `export-ignore` for what must not ship in the zip (CI file stays as now; add anything decided below)
+  - Review `CLAUDE.md`, `.mcp.json`, `boost.json` and `.claude/skills/**` for local paths, tokens and personal data; confirm `.claude/settings.local.json` and `.idea` are untracked; decide for each to include or exclude and write the decision and the reason in `docs/evidence/ai-tool-files-review.md`
+  - Done when the review file lists every file group with its decision, and a search of the tracked files for the home directory path and for token-like strings finds nothing
+  - _Requirements: 6.4, 6.6_
+
+- [x] 2. Production image and Docker Hub compose file
+- [x] 2.1 Production stage
+  - Read the FrankenPHP documentation on running as non-root and on the port; record what it says in the research log (or mark it unverifiable)
+  - Check that the `json_stderr` log channel and the `/health` route exist and are tested (both were defined in earlier specs; `/health` has `HealthTest`, the channel has no test of its own): add a test for the channel, and show both working in the production container instead of assuming
+  - Add a vendor stage (`composer install --no-dev --optimize-autoloader` from `composer.json` and `composer.lock`) and a production stage: only the runtime code, fixtures and entrypoint, never tests, docs, notes, specs, scripts or `.env`; production PHP settings; `APP_ENV=production`, `APP_DEBUG=false`, `LOG_CHANNEL=json_stderr`; fixed user 1000; healthcheck on `/health`; writable `storage` and `bootstrap/cache`
+  - Done when `docker build --target production` succeeds and the development stage still builds and `make test` passes
+  - _Requirements: 5.1, 5.2, 5.11, 5.16, 5.17, 5.6_
+- [x] 2.2 Inspect the built image and store the evidence
+  - Inside a container from the image check and record: user is not root and has id 1000; `pcntl`, `posix`, `redis` loaded; no `tests`, `.env`, `notes` or `.kiro` directory; no development packages; `/health` answers; a log line appears in `docker logs`; `php artisan fansapi:check-queue` exits 0 with its output stored; image size
+  - Done when `docs/evidence/prod-image.md` holds those results with the commands used
+  - _Requirements: 5.1, 5.2, 5.11, 5.13, 5.16, 5.17_
+- [x] 2.3 `docker-compose.hub.yml` and its checks
+  - Write the compose file as designed (image and key required with clear messages, production environment, simulator switched on, only `app` migrates, `horizon` and `scheduler` wait for `app` to be healthy, no bind mounts)
+  - Check and record: missing image name fails with the intended message; missing key fails with the intended message; both documented key commands (`openssl`, and the `docker run --entrypoint php` form) produce a usable key; with a locally built image the stack becomes healthy, migrates once, and a profile refresh dispatched through the queue ends `applied` in the database; the same image without the switch answers 404 on a simulator route
+  - Done when `docs/evidence/prod-image.md` has these results and the stack is torn down afterwards
+  - _Requirements: 5.3, 5.4, 5.7, 5.8, 5.9, 5.10_
+- [x] 2.4 Version tag, digest, architectures and CI
+  - Tag the built image `v1.0.0` and `latest`; store the local amd64 image ID and say plainly that it is not the registry digest (a multi-architecture build cannot be loaded into the local Docker; the manifest digest exists only after the engineer's push and is recorded then with `docker buildx imagetools inspect`); try `docker run --privileged --rm tonistiigi/binfmt --install arm64` and a `docker buildx build --platform linux/amd64,linux/arm64`; record the outcome (built, or why not)
+  - Add `make image` and the buildx and push commands to the README material; add a CI step that builds the production stage
+  - Done when the evidence states the local image ID, marks the manifest digest as pending the push, and names the architectures actually built, and the workflow file has the build step (its result is unknown until the engineer pushes)
+  - _Requirements: 5.5, 5.12, 5.14_
+
+- [x] 3. Scaling numbers
+- [x] 3.1 Arithmetic and measured inputs
+  - Write `scripts/scaling-numbers.sh` printing: jobs per second and per minute; Little's law table for 0.2, 0.5, 1 and 2 s per job at average and 3x peak, beside the time measured locally (taken from the stored workload evidence, stated as simulated); the upstream requests per minute against the documented plan limits (Free, Basic, Pro) with the ratio; uniqueness keys (ceiling and steady state); held-attempt rotation from the stored workload data scaled with named assumptions; the dispatch rate
+  - Measure the resident memory of a Horizon worker process in the running stack and print the total for the table's worker counts, marked as measured here versus assumed
+  - Done when `docs/evidence/scaling-numbers.txt` holds the output, every assumption is labelled in it, and the script runs from a clean checkout
+  - _Requirements: 3.1, 3.5, 3.6, 3.7, 3.8, 3.12, 3.15_
+
+- [ ] 4. Documents
+- [x] 4.1 README: summary, index, incident, run, fix, results
+  - Write the ten-line summary (what failed, the reproduction command, the three-column table from `workload-comparison.md`), the index, the incident and evidence, the run instructions (make and `docker compose` side by side, ports, services, restarts after a change), the fix in two parts with the two switches, the before/mixed/after results and the evidence file list
+  - Done when every figure comes from a stored file and the README renders as the structure in the design
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.9, 1.10_
+- [x] 4.2 README: timeouts, simulated upstream, limits, time spent
+  - Explain the four timeouts and their order with the recorded trace; explain why the upstream is simulated and that the fixtures are synthetic with only the handle taken from the exercise; list the limits (single run per case, replay does not kill a process, the job timeout does not interrupt cURL, Retry-After above the cap is clamped, migrations at start, not measured at production volume, CI result unknown before the push); give the time spent per spec from `notes/time.md` and mark any figure the engineer has not confirmed
+  - Done when each limit points to its evidence and the time section marks unconfirmed figures
+  - _Requirements: 1.6, 1.7, 1.8, 1.9_
+- [x] 4.3 README: production plan
+  - Write the first 15 minutes (what to look at first, commands and log fields, the decision at the end), communication (who is told, what the customer is told, update interval), the rollout in steps using the two switches, rollback criteria as observable conditions with their actions, the recovery check with the data check and the queue-age check, and how to follow one account, profile, job and attempt in the logs
+  - Done when every command named exists and runs in the repository stack
+  - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6_
+- [x] 4.4 README: scaling section
+  - Write the section from `scaling-numbers.txt` and the vendor documentation (cite the pages): arithmetic, the first limits, the shared workspace limit as the likely global ceiling, the business conclusion (reduce and prioritise demand first, no workspace spreading), the Little's-law table, dispatch side, holds, uniqueness keys, data store and attempt-table changes, cached profiles and `fresh`, the likely bottleneck with evidence and first change, and what was built versus proposed
+  - Done when every proposal is marked untested, every number is marked measured or assumed, and the section matches the stored output
+  - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.11, 3.12, 3.13, 3.14, 3.15_
+- [ ] 4.5 README: Docker Hub section
+  - Write the commands to create the key, build, tag and push the multi-architecture image (placeholder user clearly marked), run `docker-compose.hub.yml`, what can and cannot be run from the image (tests no; the listed `docker compose exec` commands yes), and that migrations run at start
+  - Done when the commands are the ones exercised in tasks 2.3 and 2.4
+  - _Requirements: 5.5, 5.7, 5.9, 5.15, 1.6_
+- [x] 4.6 AI.md
+  - Say that the AI was used in two ways: Claude Code to build, and a separate conversation that reviewed each spec before approval; list the corrections that came out of that review (for example `release()` spending attempts, the order of the lock lifetime found by the spike, the mixed case, the corrected key-generation command, the unique-key ceiling) taken from `notes/ai-log.md`
+  - Draft from `notes/ai-log.md`: tools and uses, what was checked independently, each wrong, rejected or unverifiable case with what was done, what the engineer wrote or decided versus generated, and what is not verified; mark statements about the engineer's own role for them to confirm
+  - Done when it contains no secret or personal data, and every item traces to the AI log
+  - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6_
+
+- [ ] 5. Consistency and coverage checks
+- [x] 5.1 Document consistency script
+  - Write `scripts/check-docs.sh`: README figures against the evidence files and configuration (test counts, workload table, 660 s and 720 s, ports), each named command exists in `php artisan list` or the Makefile, links to evidence files resolve; unverifiable figures print as not checked
+  - Show it failing once on a deliberately wrong figure, then passing; store the passing output in `docs/evidence/docs-consistency.txt`
+  - Done when the script passes on the final README
+  - _Requirements: 7.1, 7.3, 1.9_
+- [x] 5.2 Coverage checklist against the exercise
+  - Build `notes/checklist.md` from `notes/enunciado-source.md`: every question, required item, deliverable and call topic, each with the README section, file, test or command that answers it; mark any unanswered item as unfinished with the reason; confirm that the zip is delivered as an emailed link, which will be a GitHub Release `v1.0.0` with the zip attached (same tag as the image) plus the repository link
+  - Done when no item is blank and unfinished items appear in the README limits
+  - _Requirements: 8.1, 8.2, 8.3, 8.4_
+- [x] 5.3 Exercise text search
+  - Choose distinctive phrases from the exercise (kept in `notes/`), search the tracked files including the specs, rewrite or mark as quotation any hit, and store the command and its empty result in `docs/evidence/exercise-phrases-check.txt` without the phrases themselves
+  - Done when the search finds nothing unmarked
+  - _Requirements: 6.7_
+
+- [ ] 6. Packaging
+- [x] 6.1 Secret scan
+  - Allow each documented local default one by one in a `.gitleaks.toml` (no disabled rules) only if the scan flags it (it did not; no file was needed); run gitleaks through Docker over the tracked files and the Git history; store the output in `docs/evidence/secret-scan.txt`; if anything real appears, stop and tell the engineer before anything is shared
+  - Done when the scan passes with only the listed allowances, or the engineer has been told what failed
+  - _Requirements: 6.3, 6.8_
+- [ ] 6.2 Package script and history checks
+  - Write `scripts/package.sh`: refuse a dirty tree; check commit messages for attribution trailers (store the result in `docs/evidence/history-trailers.txt`); run the secret scan, the document and phrase checks; build `dist/Camilo_Castro.zip` with `git archive`; list its contents into `docs/evidence/zip-contents.txt`; scan the zip; add `make package`
+  - Done when the script stops on a failing check and, when clean, produces the zip and the lists
+  - _Requirements: 6.1, 6.3, 6.5, 6.8_
+- [ ] 6.3 Fresh-directory run of the zip
+  - Unpack the zip in an empty directory outside the repository, follow only the README's start and test commands, and store the result in `docs/evidence/zip-fresh-run.txt`, stating that the unpacked zip was built from the commit before the evidence commit; tear the stack down and restore the engineer's own stack
+  - Done when the stack starts and the test suite passes from the unpacked copy
+  - _Requirements: 6.2_
+
+- [ ] 7. Close-out
+- [ ] 7.1 Final sequence (the zip cannot contain the proof of itself)
+  - Step 1: documents final and checks green (`check-docs.sh`, phrase check, secret scan). **[engineer commits]** code and documents (commit A)
+  - Step 2: on commit A run the full suite and store `tests-latest.txt`; build the zip; unpack it in an empty directory and run the README's commands; store `zip-fresh-run.txt`, `zip-contents.txt`, `history-trailers.txt`, `secret-scan.txt`; record the zip's checksum. **[engineer commits]** this evidence only (commit B)
+  - Step 3: build the definitive zip from commit B; compare its file list with the first zip and show the only differences are files under `docs/evidence/`; the evidence states that the empty-directory run was done on commit A, identical to B except those evidence files
+  - Step 4: the engineer builds and pushes the multi-architecture image under the real Docker Hub name, and the manifest digest from `docker buildx imagetools inspect` is added to `prod-image.md`; if this happens after step 3 it is a documentation-only commit **[engineer commits]**, followed by re-checking that the zip differs again only in `docs/evidence/` and the digest line
+  - Step 5: the engineer pushes the repository, confirms GitHub Actions, tags `v1.0.0`, creates the GitHub Release with the zip attached, and the e-mail carries the release link and the repository link
+  - Append the Spanish entry for this spec to `notes/defense.md` (scaling answers with the numbers, image and compose decisions, the checks, likely questions), update `notes/ai-log.md`, close the time row in `notes/time.md`, set the spec state
+  - Done when every step above is recorded, the final report names each moment the engineer commits or acts, and every unverified item is listed (GitHub Actions result, registry digest, arm64 if not built)
+  - _Requirements: 7.2, 7.4, 7.5, 6.1, 6.2_
