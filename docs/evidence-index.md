@@ -6,5 +6,5 @@ All under `docs/evidence/`:
 - Workload: `workload-before.md/.json`, `workload-mixed.md/.json`, `workload-after.md/.json`, `workload-comparison.md`, `workload-reading.md`.
 - Delivery: `prod-image.md`, `scaling-numbers.txt`, `fake-switch-red.txt`, `ai-tool-files-review.md`, `clean-checkout.txt`, `tests-latest.txt`.
 - How AI was used and what was checked: `AI.md`.
-- Added after the code review and the outside review, each a failing-first run: `review-hardening-red.txt`, `profiles-repair-red.txt`, `pending-work-red.txt`, `broken-guard-red.txt`, `input-hardening-red.txt`, `failed-by-job-red.txt`, `profiles-page-red.txt`, `app-key-file-red.txt`, `demo-command-red.txt`.
+- Added after the code review and the outside review, each a failing-first run: `review-hardening-red.txt`, `profiles-repair-red.txt`, `repair-account-red.txt`, `pending-work-red.txt`, `broken-guard-red.txt`, `input-hardening-red.txt`, `failed-by-job-red.txt`, `profiles-page-red.txt`, `app-key-file-red.txt`, `demo-command-red.txt`.
 - The published image and its checks: `prod-image.md`.

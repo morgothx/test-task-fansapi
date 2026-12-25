@@ -56,7 +56,7 @@ The evidence is in `docs/evidence/`. The full reproduction is `incident-reproduc
 `incident-reproduction-safe.md` (correct). I wrote the correct-behaviour tests before the fix and ran them against the
 broken handler first (`protect-red-broken-handler.txt`), then against the fix (`protect-green-safe-handler.txt`). The
 queue tests have their own red run in a separate worktree (`queue-red-job-behaviour.txt`: 34 fail, 6 guards pass) and
-a green one. The last full run is `tests-latest.txt` (431 passed).
+a green one. The last full run is `tests-latest.txt` (434 passed).
 
 ## 2. The fix
 
@@ -151,7 +151,7 @@ release before them, so the cause is outside the code and the fix is two setting
 **Roll out as a canary.** I never put traffic back on the broken handler. While the canary runs the rest of the profiles
 stay paused, because stale data costs less than wrong data (an assumption the account owners must agree with).
 1. *Safe handler on a slice.* Today: with dispatching paused, refresh a handful of profiles by hand and read the outcomes. Proposed, not built: a second worker group on its own queue taking one low-volume account or about 5% of profiles. Then widen to 25% and to everything, 15 to 30 minutes per step.
-2. *Repair.* Dump the `profiles` table first, run `profiles:repair --since=<time in UTC> --dry-run`, compare its count with the damaged count, then run it.
+2. *Repair, account by account.* Dump the `profiles` table first, run `profiles:repair --since=<time in UTC> --dry-run`, compare its count with the damaged count, then repair the smallest account with `--account=<account>`, check it, and go on.
 3. *Protection on,* the throttled account first, and watch 30 minutes.
 
 I widen only while these hold: no new damaged profiles, no success without a 200, at most 2 attempts per success

@@ -52,13 +52,15 @@ that the account owners must agree with).
      sends one low-volume account (or about 5% of profiles by id) there. That would make the canary real traffic.
    - Widen in steps: the slice for 15 minutes, then 25%, then everything for 30 minutes, only if every gate below
      passes at each step. The times are assumptions.
-2. **Repair the data.** First save the table: `pg_dump --table=profiles` (the repair writes to it and cannot be
-   undone by itself). Run `php artisan profiles:repair --since="<start of the incident>" --dry-run` and compare its
-   count with the damaged count. `--since` is read in UTC unless the value carries an offset, so write the offset:
-   `--since="2026-12-24 14:30:00-05:00"` is 19:30 UTC. Then run it without `--dry-run`. A plain re-refresh is not enough for the new
-   format: the broken handler stored revision 11 together with 0 likes, so the correct handler only confirms it. The
-   command puts the revision back to the last one the correct handler applied and queues a fresh refresh. It has no
-   limit option, so it cannot run on a slice: the dry-run count and the table dump are the safety.
+2. **Repair the data, one account at a time.** First save the table: `pg_dump --table=profiles` (the repair writes to
+   it and cannot be undone by itself). Run `php artisan profiles:repair --since="<start of the incident>" --dry-run`
+   and compare its count with the damaged count. `--since` is read in UTC unless the value carries an offset, so write
+   the offset: `--since="2026-12-24 14:30:00-05:00"` is 19:30 UTC. Then repair the smallest account first with
+   `--account=<account>`, check its profiles against the gates, and go on with the next account, the largest last.
+   A plain re-refresh is not enough for the new format: the broken handler stored revision 11 together with 0
+   likes, so the correct handler only confirms it. The command puts the revision back to the last one the correct
+   handler applied and queues a fresh refresh. Inside one account there is no slice: the dry-run count and the table
+   dump are the safety.
 3. **Protection on.** Same idea as step 1, on the throttled account first: protection holds that account's jobs while
    it cools, so the others keep their share. Watch 30 minutes before calling it done.
 
